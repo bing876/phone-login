@@ -1,0 +1,407 @@
+/**
+ * PhoneLogin — 手机号 + 短信验证码登录页（按 Tomorrow Windows 登录设计稿实现,国内版）
+ *
+ * 独立、可交接：不引用项目里的任何登录/session 模块。
+ * 接入方通过 props 注入两个函数即可接入自己的登录 API（见 README.md）。
+ *
+ * 资源（assets/ 目录,需一并拷贝）：
+ *   pass-wordmark.png  — "Pass" 品牌 logo
+ *   mascot-star/ghost/cat.png、hero-blue.png — 背景漂浮装饰
+ *   slide-trip/todos/report.png — 标题轮播小图标
+ *   pass-star.mjs      — 标题 3D 星星渲染引擎（从设计稿原样提取,export mountAvatar）
+ *
+ * 依赖：react。样式见 PhoneLogin.css。
+ */
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import "./PhoneLogin.css";
+import wordmarkUrl from "./assets/pass-wordmark.png";
+import mascotStarUrl from "./assets/mascot-star.png";
+import mascotGhostUrl from "./assets/mascot-ghost.png";
+import mascotCatUrl from "./assets/mascot-cat.png";
+import heroBlueUrl from "./assets/hero-blue.png";
+import slideTripUrl from "./assets/slide-trip.png";
+import slideTodosUrl from "./assets/slide-todos.png";
+import slideReportUrl from "./assets/slide-report.png";
+
+export interface PhoneLoginProps {
+  /** 发送验证码：返回 ok 或错误信息。手机号为 11 位（已去掉 +86/空格/横线）。 */
+  sendCode: (phone: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** 校验验证码并完成登录：返回 ok（此时组件跳转 redirectTo）或错误信息。 */
+  verifyCode: (input: { phone: string; code: string }) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** 登录成功后的跳转地址,默认 "/" */
+  redirectTo?: string;
+  /** 展示"演示验证码"提示（设计稿里的 123456 预览模式）。生产环境不传。 */
+  demoCode?: string;
+  /** 重发冷却秒数,默认 60 */
+  resendSeconds?: number;
+  /** 标题轮播文案与配图。默认设计稿四句;图可传 null 表示纯文字。 */
+  slides?: { text: string; image?: string | null }[];
+  /** 标题第一行:品牌图（默认 Pass logo）+ 后缀文字 */
+  brandMark?: ReactNode;
+  /** 品牌图后的文字,默认 "，新成员" */
+  headingSuffix?: string;
+  /** 底部《用户协议》链接目标;不传则显示为不可点的占位文字 */
+  termsHref?: string;
+  /** 底部《隐私政策》链接目标;不传则显示为不可点的占位文字 */
+  privacyHref?: string;
+  /** 窗口控制:任一回调提供时,渲染右上角最小化/最大化/关闭按钮（桌面端接 Electron IPC） */
+  onMinimize?: () => void;
+  onMaximize?: () => void;
+  onClose?: () => void;
+}
+
+const DEFAULT_SLIDES = [
+  { text: "正式入职" },
+  { text: "安排行程", image: slideTripUrl },
+  { text: "整理待办", image: slideTodosUrl },
+  { text: "拆解报告", image: slideReportUrl },
+];
+const PHONE_RE = /^1[3-9][0-9]{9}$/;
+const CODE_LENGTH = 6;
+
+/** 背景漂浮装饰:star/ghost/cat 复用大图,blue 用小图。 */
+const HERO_SPRITES = [
+  { cls: "pl-hero-ivory", src: mascotStarUrl },
+  { cls: "pl-hero-violet", src: mascotGhostUrl },
+  { cls: "pl-hero-blue", src: heroBlueUrl },
+  { cls: "pl-hero-pink", src: mascotCatUrl },
+  { cls: "pl-hero-amber", src: mascotStarUrl },
+  { cls: "pl-hero-mint", src: mascotGhostUrl },
+];
+
+function normalizePhone(raw: string): string {
+  return raw.normalize("NFKC").replace(/[\s()-]/g, "").replace(/^\+86/, "");
+}
+
+type Step = "phone" | "code";
+
+export function PhoneLogin({
+  sendCode,
+  verifyCode,
+  redirectTo = "/",
+  demoCode,
+  resendSeconds = 60,
+  slides = DEFAULT_SLIDES,
+  brandMark = <img className="pl-wordmark" alt="Pass" draggable={false} src={wordmarkUrl} />,
+  headingSuffix = "，新成员",
+  termsHref,
+  privacyHref,
+  onMinimize,
+  onMaximize,
+  onClose,
+}: PhoneLoginProps) {
+  const [step, setStep] = useState<Step>("phone");
+  const [slide, setSlide] = useState(0);
+  const [phone, setPhone] = useState("");
+  const [digits, setDigits] = useState<string[]>(() => Array(CODE_LENGTH).fill(""));
+  const [phoneError, setPhoneError] = useState("");
+  const [codeError, setCodeError] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [remaining, setRemaining] = useState(0);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const codeRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const codeBoxRef = useRef<HTMLDivElement>(null);
+  const avatarRef = useRef<HTMLSpanElement>(null);
+  const starRef = useRef<HTMLSpanElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const resendAt = useRef(0);
+  const starInstance = useRef<{ followPointer(enabled: boolean): void; destroy(): void } | null>(null);
+
+  // 标题轮播(首句 3.6s,其余 2.88s;尊重系统"减少动态效果"设置)
+  useEffect(() => {
+    if (slides.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setTimeout(() => {
+      setSlide((s) => (s + 1) % slides.length);
+    }, slide === 0 ? 3600 : 2880);
+    return () => clearTimeout(timer);
+  }, [slide, slides.length]);
+
+  // 重发倒计时
+  useEffect(() => {
+    if (remaining <= 0) return;
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((resendAt.current - Date.now()) / 1000));
+      setRemaining(left);
+      if (!left) clearInterval(timer);
+    }, 250);
+    return () => clearInterval(timer);
+  }, [remaining]);
+
+  // 装饰动画可见性:滚出视野时暂停(与设计稿一致)
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (!field) return;
+    if (!("IntersectionObserver" in window)) { field.setAttribute("data-visible", ""); return; }
+    const observer = new IntersectionObserver(([entry]) => field.toggleAttribute("data-visible", entry.isIntersecting), { threshold: .02 });
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, []);
+
+  // 3D 星星:动态加载引擎并挂载;鼠标移动时跟随(与设计稿行为一致)
+  useEffect(() => {
+    let cancelled = false;
+    const host = starRef.current;
+    const frame = avatarRef.current;
+    if (!host || !frame) return;
+    void import("./assets/pass-star.mjs").then(({ mountAvatar }) => {
+      if (cancelled) return;
+      starInstance.current = mountAvatar(host, {
+        body: "star", color: "#FFFFFF", eyeColor: "#121212",
+        size: 93, state: "idle", followPointer: false,
+      });
+    });
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    function setFollowing(inside: boolean) {
+      const following = inside && !reduce.matches;
+      if (following) frame!.setAttribute("data-following", "");
+      else frame!.removeAttribute("data-following");
+      starInstance.current?.followPointer(following);
+    }
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || !event.isTrusted) return;
+      setFollowing(true);
+    };
+    const onLeave = () => setFollowing(false);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    window.addEventListener("blur", onLeave);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+      starInstance.current?.destroy();
+      starInstance.current = null;
+    };
+  }, []);
+
+  function focusCode(index: number) {
+    codeRefs.current[Math.max(0, Math.min(index, CODE_LENGTH - 1))]?.focus();
+  }
+
+  function clearCodeError() {
+    setInvalid(false);
+    setCodeError("");
+  }
+
+  function resetCode() {
+    setDigits(Array(CODE_LENGTH).fill(""));
+    clearCodeError();
+    focusCode(0);
+  }
+
+  /** 设计稿 enterDigits 逻辑:多字符/整段粘贴从当前格(或满段时从第 0 格)依次填入。 */
+  function enterDigits(value: string, index: number) {
+    const clean = value.normalize("NFKC").replace(/[^0-9]/g, "").slice(0, CODE_LENGTH);
+    clearCodeError();
+    if (!clean) {
+      setDigits((prev) => prev.map((d, i) => (i === index ? "" : d)));
+      return;
+    }
+    setDigits((prev) => {
+      const next = [...prev];
+      const start = clean.length === CODE_LENGTH ? 0 : index;
+      const end = Math.min(start + clean.length, CODE_LENGTH);
+      for (let i = start; i < end; i++) next[i] = clean[i - start];
+      focusCode(Math.min(end, CODE_LENGTH - 1));
+      return next;
+    });
+  }
+
+  async function submitPhone(event: FormEvent) {
+    event.preventDefault();
+    setPhoneError("");
+    const normalized = normalizePhone(phone);
+    if (!PHONE_RE.test(normalized)) {
+      setPhoneError("请输入有效的 11 位手机号。");
+      phoneRef.current?.focus();
+      return;
+    }
+    setBusy(true);
+    const result = await sendCode(normalized);
+    setBusy(false);
+    if (!result.ok) { setPhoneError(result.error); return; }
+    setPhone(normalized);
+    setDigits(Array(CODE_LENGTH).fill(""));
+    setCodeError("");
+    setInvalid(false);
+    resendAt.current = Date.now() + resendSeconds * 1000;
+    setRemaining(resendSeconds);
+    setStep("code");
+    requestAnimationFrame(() => focusCode(0));
+  }
+
+  async function submitCode(event: FormEvent) {
+    event.preventDefault();
+    const code = digits.join("");
+    const firstEmpty = digits.findIndex((d) => !d);
+    if (code.length !== CODE_LENGTH || firstEmpty !== -1) {
+      triggerInvalid("请输入 6 位验证码。", firstEmpty === -1 ? 0 : firstEmpty);
+      return;
+    }
+    setBusy(true);
+    const result = await verifyCode({ phone, code });
+    setBusy(false);
+    if (!result.ok) {
+      triggerInvalid(result.error, digits.findIndex((d) => !d) === -1 ? 0 : 0);
+      return;
+    }
+    // 设计稿:成功即进入工作台;真实项目登录成功后直接跳主应用
+    window.location.assign(redirectTo);
+  }
+
+  /** 错误态:格子集体变红 + 抖动(先移除属性再强制 reflow,保证连续出错也能重播动画)。 */
+  function triggerInvalid(message: string, focusIndex: number) {
+    const box = codeBoxRef.current;
+    if (box) {
+      box.removeAttribute("data-invalid");
+      void box.offsetWidth;
+      box.setAttribute("data-invalid", "");
+    }
+    setInvalid(true);
+    setCodeError(message);
+    focusCode(focusIndex);
+  }
+
+  async function resend() {
+    if (remaining > 0 || busy) return;
+    setBusy(true);
+    const result = await sendCode(phone);
+    setBusy(false);
+    if (!result.ok) { setCodeError(result.error); return; }
+    resetCode();
+    resendAt.current = Date.now() + resendSeconds * 1000;
+    setRemaining(resendSeconds);
+  }
+
+  return (
+    <main className="phone-login" aria-label="手机登录">
+      <div className="phone-login__card">
+        {/* 窗口控制:桌面端接入方传入 Electron IPC 回调后显示 */}
+        {(onMinimize || onMaximize || onClose) && (
+          <div className="pl-window-controls" role="group" aria-label="窗口控制">
+            <button className="pl-window-minimize" type="button" aria-label="最小化" title="最小化" onClick={onMinimize}>&#xE921;</button>
+            <button className="pl-window-maximize" type="button" aria-label="最大化" title="最大化" onClick={onMaximize}>&#xE922;</button>
+            <button className="pl-window-close" type="button" aria-label="关闭" title="关闭" onClick={onClose}>&#xE8BB;</button>
+          </div>
+        )}
+
+        {/* 背景漂浮装饰(与设计稿同源图片 + 点阵遮罩) */}
+        <div className="phone-login__field" aria-hidden="true" ref={fieldRef}>
+          <div className="phone-login__sprites">
+            {HERO_SPRITES.map((sprite, i) => (
+              <img key={i} className={`phone-login__sprite ${sprite.cls}`} alt="" src={sprite.src} />
+            ))}
+          </div>
+        </div>
+
+        <div className="phone-login__content">
+          <div className="phone-login__inner">
+            <h1 className="phone-login__heading">
+              <span className="phone-login__heading-first">
+                {brandMark}
+                <span className="phone-login__avatar" aria-hidden="true" ref={avatarRef}>
+                  <span className="phone-login__star-renderer" ref={starRef} />
+                </span>
+                <span>{headingSuffix}</span>
+              </span>
+              <span className="phone-login__heading-second" aria-live="off">
+                {slides.map((s, i) => (
+                  <span key={i} className="phone-login__heading-slide" hidden={i !== slide}>
+                    {s.text}
+                    {s.image ? <img alt="" width={48} height={48} src={s.image} /> : null}
+                  </span>
+                ))}
+              </span>
+            </h1>
+
+            {step === "phone" && (
+              <section className="phone-login__step">
+                <form onSubmit={(e) => void submitPhone(e)} noValidate>
+                  <label className="pl-field">
+                    <span className="pl-sr-only">手机号</span>
+                    <input
+                      ref={phoneRef} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={24}
+                      placeholder="请输入手机号" value={phone}
+                      aria-invalid={Boolean(phoneError)} aria-describedby="pl-phone-error"
+                      onChange={(e) => { setPhone(e.target.value); setPhoneError(""); }}
+                    />
+                  </label>
+                  <p className="pl-error" id="pl-phone-error" role="alert">{phoneError}</p>
+                  <p className="pl-hint">你可能会通过你的手机号收到我们的短信通知。</p>
+                  <button className="pl-primary" type="submit" disabled={busy}>
+                    {busy ? "发送中…" : "登录或创建账号"}
+                  </button>
+                  <p className="pl-legal">
+                    注册登录即代表已阅读并同意我们的
+                    {termsHref ? <a className="pl-legal-link" href={termsHref} target="_blank" rel="noreferrer">用户协议</a> : <span className="pl-legal-link pl-legal-link--placeholder">用户协议</span>}
+                    {" "}与{" "}
+                    {privacyHref ? <a className="pl-legal-link" href={privacyHref} target="_blank" rel="noreferrer">隐私政策</a> : <span className="pl-legal-link pl-legal-link--placeholder">隐私政策</span>}
+                    ；未注册的手机号将自动注册
+                  </p>
+                </form>
+              </section>
+            )}
+
+            {step === "code" && (
+              <section className="phone-login__step">
+                <h2 className="phone-login__step-heading">请输入验证码</h2>
+                <p className="phone-login__destination">验证手机号 <b>{phone}</b></p>
+                <form onSubmit={(e) => void submitCode(e)} noValidate>
+                  <div className="pl-code-fields" data-invalid={invalid || undefined} ref={codeBoxRef}>
+                    {digits.map((digit, i) => (
+                      <span className="pl-field pl-code-field" key={i}>
+                        <input
+                          ref={(el) => { codeRefs.current[i] = el; }}
+                          type="text" inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"}
+                          maxLength={CODE_LENGTH} value={digit} aria-invalid={invalid || undefined}
+                          aria-label={`验证码第 ${i + 1} 位`}
+                          onChange={(e) => enterDigits(e.target.value, i)}
+                          onFocus={(e) => e.currentTarget.select()}
+                          onPaste={(e) => {
+                            e.preventDefault();
+                            const text = e.clipboardData.getData("text");
+                            if (/[0-9]/.test(text.normalize("NFKC"))) enterDigits(text, i);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                              e.preventDefault();
+                              focusCode(i + (e.key === "ArrowLeft" ? -1 : 1));
+                            }
+                            if (e.key === "Backspace" && !digit && i > 0) {
+                              e.preventDefault();
+                              setDigits((prev) => prev.map((d, j) => (j === i - 1 ? "" : d)));
+                              clearCodeError();
+                              focusCode(i - 1);
+                            }
+                          }}
+                        />
+                      </span>
+                    ))}
+                  </div>
+                  <p className="pl-error" role="alert">{codeError}</p>
+                  <button className="pl-primary" type="submit" disabled={busy}>验证并登录</button>
+                  <div className="pl-actions">
+                    <button className="pl-text" type="button" onClick={() => { setRemaining(0); setStep("phone"); requestAnimationFrame(() => phoneRef.current?.focus()); }}>
+                      更换手机号
+                    </button>
+                    <button className="pl-text" type="button" onClick={() => void resend()} disabled={busy || remaining > 0}>
+                      {remaining > 0 ? `${remaining} 秒后重新发送` : "重新发送"}
+                    </button>
+                  </div>
+                  {demoCode ? <p className="pl-note">演示验证码 <b>{demoCode}</b>，不会发送短信</p> : null}
+                  <p className="pl-sr-only" role="status" aria-live="polite">
+                    {remaining > 0 ? `${remaining} 秒后可重新发送` : "可重新发送验证码"}
+                  </p>
+                </form>
+              </section>
+            )}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default PhoneLogin;

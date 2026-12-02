@@ -120,7 +120,7 @@
   text-align: center;
 }
 .phone-login__heading {
-  margin: 0 0 78px;
+  margin: 0 0 40px;
   font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   font-size: clamp(30px, 7.5vw, 62.45px);
   font-weight: 500;
@@ -277,5 +277,5 @@
 @keyframes pl-enter { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @media (max-height: 590px) {
   .phone-login__content { inset-block-start: 58px; }
-  .phone-login__heading { font-size: clamp(30px, 7.5vw, 49px); margin-bottom: 28px; }
+  .phone-login__heading { font-size: clamp(30px, 7.5vw, 49px); margin-bottom: 20px; }
 }

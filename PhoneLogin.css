@@ -1,9 +1,12 @@
 /* Phone sign-in — ported from the Tomorrow Windows login preview (国内版,手机号登录).
-   Scoped under .phone-login / .pl- so it cannot leak into the app's Tailwind theme. */
+   Scoped under .phone-login / .pl- so it cannot leak into the app's Tailwind theme.
+   设计重构:3 档灰阶 token + 4px 间距节奏 + 清晰字号层级;保留无边框居中布局与全部动画。 */
 .phone-login {
+  /* 单一中性色板:3 档文字灰 + 1 个强调蓝。去掉原先散落的 6 种杂灰。 */
   --pl-bg: #121212;
-  --pl-ink: #f7f7f7;
-  --pl-muted: #bcbcb9;
+  --pl-ink: #f7f7f7;      /* 主:标题、数字、按钮 */
+  --pl-ink-2: #bcbcb9;    /* 次:步骤标题、说明、可操作文字 */
+  --pl-ink-3: #8e8f8b;    /* 弱:占位、协议、禁用 */
   --pl-blue: #2361bd;
   --pl-blue-hover: #2a68c8;
   position: fixed;
@@ -27,10 +30,10 @@
   height: min(750px, 100dvh);
   min-height: 560px;
   overflow: hidden;
-  border: 2px solid color-mix(in srgb, #fff 12%, #0e0e0e);
-  border-radius: 16px;
+  border: 0;
+  border-radius: 0;
   background: var(--pl-bg);
-  box-shadow: 0 0 40px rgba(255, 255, 255, .12);
+  box-shadow: none;
 }
 
 /* ---- 窗口控制(桌面端,接 Electron IPC 后显示) ---- */
@@ -116,7 +119,7 @@
 }
 .phone-login__inner {
   width: min(680px, 100%);
-  padding-block: 14px;
+  padding-block: 0;
   text-align: center;
 }
 .phone-login__heading {
@@ -124,9 +127,11 @@
   font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   font-size: clamp(30px, 7.5vw, 62.45px);
   font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -.01em;
+  line-height: 1.14;
+  letter-spacing: -.015em;
 }
+/* 验证码步骤:标题下间距收窄,让"请输入验证码"上下间距相等(视觉居中) */
+.phone-login__inner:has(.pl-code-fields) .phone-login__heading { margin-bottom: 20px; }
 .phone-login__heading-first {
   display: flex;
   justify-content: center;
@@ -146,7 +151,7 @@
   display: block;
   width: 1.22em;
   height: 1.073em;
-  margin-inline: .11em .12em;
+  margin-inline: .16em .18em;
   flex: none;
   user-select: none;
   pointer-events: none;
@@ -182,8 +187,7 @@
 
 /* ---- 步骤区 ---- */
 .phone-login__step { width: min(408px, 100%); min-height: 225px; margin-inline: auto; }
-.phone-login__step-heading { margin: 0 0 4px; font-size: 23px; line-height: 1.25; }
-.phone-login__destination { margin: 0 0 12px; color: var(--pl-muted); font-size: 13px; }
+.phone-login__step-heading { margin: 0 0 20px; color: var(--pl-ink); font-size: 16px; font-weight: 500; line-height: 1.4; }
 
 .pl-field {
   box-sizing: border-box;
@@ -200,6 +204,9 @@
 .pl-field:focus-within { border-color: #d9d9d7; box-shadow: 0 0 0 2px #f5f4ef24; }
 .pl-field:has(input[aria-invalid="true"]) { border-color: #f28f92; }
 .pl-field input {
+  /* 保留本轮输入框字体精修:西文优先,数字走 Segoe UI 等宽数字,中文回退。
+     中文字体排在前面会把数字渲染成带衬线的宋体数字,观感廉价。 */
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
   width: 100%;
   min-width: 0;
   height: 100%;
@@ -208,21 +215,37 @@
   outline: none;
   background: transparent;
   color: var(--pl-ink);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: .012em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-.pl-field input::placeholder { color: #a5a5a3; }
+.pl-field input::placeholder {
+  color: var(--pl-ink-3);
+  font-size: 16px;
+  letter-spacing: .02em;
+}
 
 /* 6 格验证码 */
 .pl-code-fields {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
-  margin: 13px 0 16px;
+  margin: 8px 0 16px;
 }
 .pl-code-field { height: 58px; padding: 0; border-radius: 12px; }
 .pl-code-field:focus-within { border-color: #8b8d92; box-shadow: none; }
-.pl-code-field input { text-align: center; font-size: 22px; }
+.pl-code-field input {
+  text-align: center;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+}
 .pl-code-fields[data-invalid] .pl-code-field { border-color: #f28f92; box-shadow: none; }
 @media (prefers-reduced-motion: no-preference) {
   .pl-code-fields[data-invalid] { animation: pl-code-shake .28s ease-out; }
@@ -249,8 +272,8 @@
 .pl-primary:hover:not(:disabled) { background: var(--pl-blue-hover); }
 .pl-primary:active:not(:disabled) { transform: scale(.986); }
 .pl-primary:disabled { opacity: .55; cursor: default; }
-.pl-hint { margin: 8px 0 19px; color: #b7bac1; font-size: 12px; text-align: center; }
-.pl-legal { margin: 10px 0 0; color: #a4a4a0; font-size: 12px; line-height: 1.6; text-align: center; }
+.pl-hint { margin: 8px 0 16px; color: var(--pl-ink-2); font-size: 12px; line-height: 1.5; text-align: center; }
+.pl-legal { margin: 12px 0 0; color: var(--pl-ink-3); font-size: 12px; line-height: 1.6; text-align: center; }
 .pl-legal-link { color: #95c0ff; }
 .pl-legal-link:hover { text-decoration: underline; }
 .pl-legal-link--placeholder { cursor: default; }
@@ -260,13 +283,13 @@
 .pl-details--placeholder { cursor: default; }
 .pl-details--placeholder:hover { text-decoration: none; }
 .phone-login button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.pl-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; }
-.pl-text { min-height: 30px; padding: 0; border: 0; background: transparent; color: #dbdbd8; font: inherit; font-size: 13px; cursor: pointer; }
-.pl-text:hover:enabled { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-.pl-text:disabled { color: #a4a4a0; cursor: default; }
-.pl-error { margin: 6px 0 0; color: #ffacaa; font-size: 13px; text-align: center; }
+.pl-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.pl-text { min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--pl-ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.pl-text:hover:enabled { color: var(--pl-ink); text-decoration: underline; text-underline-offset: 3px; }
+.pl-text:disabled { color: var(--pl-ink-3); cursor: default; }
+.pl-error { margin: 8px 0 0; color: #ffacaa; font-size: 13px; text-align: center; }
 .pl-error:empty { margin: 0; }
-.pl-note { margin: 7px 0 0; color: #aeaeaa; font-size: 12px; }
+.pl-note { margin: 8px 0 0; color: var(--pl-ink-3); font-size: 12px; }
 .pl-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: no-preference) {

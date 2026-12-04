@@ -9,6 +9,8 @@
   --pl-ink-3: #8e8f8b;    /* 弱:占位、协议、禁用 */
   --pl-blue: #2361bd;
   --pl-blue-hover: #2a68c8;
+  /* 常规登录页系统字体栈:英文 Segoe UI、中文微软雅黑,带 macOS/iOS 兜底 */
+  --pl-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -19,7 +21,7 @@
   background: var(--pl-bg);
   color: var(--pl-ink);
   color-scheme: dark;
-  font: 14px/1.45 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  font: 14px/1.45 var(--pl-font);
 }
 
 .phone-login__card {
@@ -30,10 +32,10 @@
   height: min(750px, 100dvh);
   min-height: 560px;
   overflow: hidden;
-  border: 0;
-  border-radius: 0;
+  border: 2px solid color-mix(in srgb, #fff 12%, #0e0e0e);
+  border-radius: 16px;
   background: var(--pl-bg);
-  box-shadow: none;
+  box-shadow: 0 0 40px rgba(255, 255, 255, .12);
 }
 
 /* ---- 窗口控制(桌面端,接 Electron IPC 后显示) ---- */
@@ -124,7 +126,7 @@
 }
 .phone-login__heading {
   margin: 0 0 40px;
-  font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  font-family: var(--pl-font);
   font-size: clamp(30px, 7.5vw, 62.45px);
   font-weight: 500;
   line-height: 1.14;
@@ -204,9 +206,8 @@
 .pl-field:focus-within { border-color: #d9d9d7; box-shadow: 0 0 0 2px #f5f4ef24; }
 .pl-field:has(input[aria-invalid="true"]) { border-color: #f28f92; }
 .pl-field input {
-  /* 保留本轮输入框字体精修:西文优先,数字走 Segoe UI 等宽数字,中文回退。
-     中文字体排在前面会把数字渲染成带衬线的宋体数字,观感廉价。 */
-  font-family: "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-family: var(--pl-font);
+  /* Segoe UI 排在字体栈前,数字仍是等宽无衬线,不会退成宋体数字 */
   width: 100%;
   min-width: 0;
   height: 100%;

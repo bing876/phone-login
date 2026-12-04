@@ -347,7 +347,6 @@ export function PhoneLogin({
             {step === "code" && (
               <section className="phone-login__step">
                 <h2 className="phone-login__step-heading">请输入验证码</h2>
-                <p className="phone-login__destination">验证手机号 <b>{phone}</b></p>
                 <form onSubmit={(e) => void submitCode(e)} noValidate>
                   <div className="pl-code-fields" data-invalid={invalid || undefined} ref={codeBoxRef}>
                     {digits.map((digit, i) => (

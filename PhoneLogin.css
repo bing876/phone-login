@@ -313,3 +313,31 @@
   .phone-login__content { inset-block-start: 58px; }
   .phone-login__heading { font-size: clamp(30px, 7.5vw, 49px); margin-bottom: 20px; }
 }
+
+/* ---- 填名字引导页:隐藏登录标题,只留背景 + 窗口按钮,中间重新布局 ---- */
+.phone-login__content[data-step="name"] { inset: 0; padding-inline: 24px; }
+.phone-login__content[data-step="name"] .phone-login__heading { display: none; }
+.phone-login__content[data-step="name"] .phone-login__inner { width: min(440px, 100%); }
+.pl-onboard {
+  width: min(440px, 100%);
+  margin-inline: auto;
+  text-align: center;
+  animation: pl-enter .45s cubic-bezier(.2, .65, .25, 1) both;
+}
+.pl-onboard-mark {
+  width: 64px; height: 64px; margin: 0 auto 22px;
+  display: grid; place-items: center;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #2b2d31, #1b1c1f);
+  border: 1px solid #3a3c40;
+  color: #b9bbc4; font-size: 30px; line-height: 1;
+}
+.pl-onboard-title { margin: 0 0 10px; color: var(--pl-ink); font-size: clamp(24px, 5vw, 32px); font-weight: 500; line-height: 1.25; letter-spacing: -.01em; }
+.pl-onboard-sub { margin: 0 0 32px; color: var(--pl-ink-2); font-size: 14px; line-height: 1.6; }
+.pl-onboard-form { width: 100%; }
+.pl-onboard-field { height: 56px; background: #252629; }
+.pl-onboard-skip { display: block; margin: 16px auto 0; }
+@media (max-height: 590px) {
+  .pl-onboard-mark { width: 48px; height: 48px; margin-bottom: 14px; font-size: 22px; }
+  .pl-onboard-sub { margin-bottom: 20px; }
+}

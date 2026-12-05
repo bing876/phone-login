@@ -323,7 +323,7 @@ export function PhoneLogin({
           </div>
         </div>
 
-        <div className="phone-login__content">
+        <div className="phone-login__content" data-step={step}>
           <div className="phone-login__inner">
             <h1 className="phone-login__heading">
               <span className="phone-login__heading-first">
@@ -425,11 +425,12 @@ export function PhoneLogin({
             )}
 
             {step === "name" && (
-              <section className="phone-login__step">
-                <h2 className="phone-login__step-heading">怎么称呼你？</h2>
-                <p className="pl-hint pl-name-hint">填写你的名字，让我们更好地称呼你。也可以留空，稍后再设置。</p>
-                <form onSubmit={(e) => void submitName(e)} noValidate>
-                  <label className="pl-field">
+              <section className="pl-onboard">
+                <div className="pl-onboard-mark" aria-hidden="true">✦</div>
+                <h2 className="pl-onboard-title">欢迎来到 Tomorrow</h2>
+                <p className="pl-onboard-sub">最后一步，告诉我们怎么称呼你</p>
+                <form className="pl-onboard-form" onSubmit={(e) => void submitName(e)} noValidate>
+                  <label className="pl-field pl-onboard-field">
                     <span className="pl-sr-only">你的名字</span>
                     <input
                       ref={nameRef} type="text" autoComplete="nickname" maxLength={24}
@@ -442,11 +443,9 @@ export function PhoneLogin({
                   <button className="pl-primary" type="submit" disabled={busy}>
                     {busy ? "保存中…" : "进入 Tomorrow"}
                   </button>
-                  <p className="pl-name-skip">
-                    <button className="pl-text" type="button" onClick={() => { setDisplayName(""); setNameError(""); window.location.assign(redirectTo); }}>
-                      暂时跳过
-                    </button>
-                  </p>
+                  <button className="pl-text pl-onboard-skip" type="button" onClick={() => { setDisplayName(""); setNameError(""); window.location.assign(redirectTo); }}>
+                    暂时跳过
+                  </button>
                 </form>
               </section>
             )}

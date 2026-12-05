@@ -320,6 +320,34 @@
   .phone-login__content { inset-block-start: 58px; }
   .phone-login__heading { font-size: clamp(30px, 7.5vw, 49px); margin-bottom: 20px; }
 }
+
+/* ---- 填名字引导页:隐藏登录标题,只留背景 + 窗口按钮,中间重新布局 ---- */
+.phone-login__content[data-step="name"] { inset: 0; padding-inline: 24px; }
+.phone-login__content[data-step="name"] .phone-login__heading { display: none; }
+.phone-login__content[data-step="name"] .phone-login__inner { width: min(440px, 100%); }
+.pl-onboard {
+  width: min(440px, 100%);
+  margin-inline: auto;
+  text-align: center;
+  animation: pl-enter .45s cubic-bezier(.2, .65, .25, 1) both;
+}
+.pl-onboard-mark {
+  width: 64px; height: 64px; margin: 0 auto 22px;
+  display: grid; place-items: center;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #2b2d31, #1b1c1f);
+  border: 1px solid #3a3c40;
+  color: #b9bbc4; font-size: 30px; line-height: 1;
+}
+.pl-onboard-title { margin: 0 0 10px; color: var(--pl-ink); font-size: clamp(24px, 5vw, 32px); font-weight: 500; line-height: 1.25; letter-spacing: -.01em; }
+.pl-onboard-sub { margin: 0 0 32px; color: var(--pl-ink-2); font-size: 14px; line-height: 1.6; }
+.pl-onboard-form { width: 100%; }
+.pl-onboard-field { height: 56px; background: #252629; }
+.pl-onboard-skip { display: block; margin: 16px auto 0; }
+@media (max-height: 590px) {
+  .pl-onboard-mark { width: 48px; height: 48px; margin-bottom: 14px; font-size: 22px; }
+  .pl-onboard-sub { margin-bottom: 20px; }
+}
 </style>
 </head>
 <body>
@@ -20130,7 +20158,7 @@ Please compile your catalog first.
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "pl-window-close", type: "button", "aria-label": "\u5173\u95ED", title: "\u5173\u95ED", onClick: onClose, children: "\uE8BB" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "phone-login__field", "aria-hidden": "true", ref: fieldRef, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "phone-login__sprites", children: HERO_SPRITES.map((sprite, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { className: `phone-login__sprite ${sprite.cls}`, alt: "", src: sprite.src }, i)) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "phone-login__content", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "phone-login__inner", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "phone-login__content", "data-step": step, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "phone-login__inner", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", { className: "phone-login__heading", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "phone-login__heading-first", children: [
             brandMark,
@@ -20232,11 +20260,12 @@ Please compile your catalog first.
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "pl-sr-only", role: "status", "aria-live": "polite", children: remaining > 0 ? `${remaining} \u79D2\u540E\u53EF\u91CD\u65B0\u53D1\u9001` : "\u53EF\u91CD\u65B0\u53D1\u9001\u9A8C\u8BC1\u7801" })
           ] })
         ] }),
-        step === "name" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "phone-login__step", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: "phone-login__step-heading", children: "\u600E\u4E48\u79F0\u547C\u4F60\uFF1F" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "pl-hint pl-name-hint", children: "\u586B\u5199\u4F60\u7684\u540D\u5B57\uFF0C\u8BA9\u6211\u4EEC\u66F4\u597D\u5730\u79F0\u547C\u4F60\u3002\u4E5F\u53EF\u4EE5\u7559\u7A7A\uFF0C\u7A0D\u540E\u518D\u8BBE\u7F6E\u3002" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { onSubmit: (e2) => void submitName(e2), noValidate: true, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "pl-field", children: [
+        step === "name" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "pl-onboard", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pl-onboard-mark", "aria-hidden": "true", children: "\u2726" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: "pl-onboard-title", children: "\u6B22\u8FCE\u6765\u5230 Tomorrow" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "pl-onboard-sub", children: "\u6700\u540E\u4E00\u6B65\uFF0C\u544A\u8BC9\u6211\u4EEC\u600E\u4E48\u79F0\u547C\u4F60" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { className: "pl-onboard-form", onSubmit: (e2) => void submitName(e2), noValidate: true, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "pl-field pl-onboard-field", children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "pl-sr-only", children: "\u4F60\u7684\u540D\u5B57" }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                 "input",
@@ -20258,11 +20287,11 @@ Please compile your catalog first.
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "pl-error", id: "pl-name-error", role: "alert", children: nameError }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "pl-primary", type: "submit", disabled: busy, children: busy ? "\u4FDD\u5B58\u4E2D\u2026" : "\u8FDB\u5165 Tomorrow" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "pl-name-skip", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "pl-text", type: "button", onClick: () => {
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "pl-text pl-onboard-skip", type: "button", onClick: () => {
               setDisplayName("");
               setNameError("");
               window.location.assign(redirectTo);
-            }, children: "\u6682\u65F6\u8DF3\u8FC7" }) })
+            }, children: "\u6682\u65F6\u8DF3\u8FC7" })
           ] })
         ] })
       ] }) })

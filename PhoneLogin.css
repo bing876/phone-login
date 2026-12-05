@@ -97,16 +97,24 @@
 .pl-hero-violet { --x:79%; --y:25%; --turn:13deg; --twist:27deg; --dx:-46px; --dy:-31px; --cycle:24s; --phase:-7s; --size:255px; --ink:.64; }
 .pl-hero-blue   { --x:21%; --y:78%; --turn:11deg; --twist:-8deg; --dx:47px; --dy:33px; --cycle:20s; --phase:-5s; --size:265px; --ink:.75; --tone:brightness(.82) sepia(.95) saturate(3.4) hue-rotate(166deg); }
 .pl-hero-pink   { --x:79%; --y:78%; --turn:-13deg; --twist:7deg; --dx:-61px; --dy:31px; --cycle:21s; --phase:-15s; --size:248px; --ink:.64; --tone:saturate(.85); }
-.pl-hero-amber  { --x:36%; --y:84%; --turn:25deg; --twist:38deg; --dx:35px; --dy:-34px; --cycle:17s; --phase:-3s; --size:132px; --ink:.52; --tone:brightness(.84) sepia(.85) saturate(2.5) hue-rotate(352deg); }
-.pl-hero-mint   { --x:47%; --y:16%; --turn:-18deg; --twist:-4deg; --dx:-28px; --dy:24px; --cycle:18s; --phase:-13s; --size:141px; --ink:.62; --tone:hue-rotate(116deg) saturate(.8); }
+/* 新增绿云吉祥物:居中偏上,配绿色柔光呼吸(见 pl-cloud-glow) */
+.pl-hero-cloud  { --x:50%; --y:15%; --turn:-8deg; --twist:9deg; --dx:22px; --dy:26px; --cycle:19s; --phase:-6s; --size:130px; --ink:.5; --tone:brightness(.9); }
 @media (prefers-reduced-motion: no-preference) {
   .phone-login__sprite { animation: pl-hero-flow var(--cycle) var(--phase) ease-in-out infinite; animation-play-state: paused; }
   .phone-login__field[data-visible] .phone-login__sprite { animation-play-state: running; }
+  /* 额外效果:绿云光晕随呼吸明暗脉动(用 filter 不影响 transform 漂浮轨迹) */
+  .pl-hero-cloud { animation: pl-hero-flow var(--cycle) var(--phase) ease-in-out infinite, pl-cloud-glow 3.6s ease-in-out infinite; animation-play-state: paused; }
+  .phone-login__field[data-visible] .pl-hero-cloud { animation-play-state: running; }
 }
 @keyframes pl-hero-flow {
   0%, 100% { transform: translate(-50%, -50%) rotate(var(--turn)) scale(1); }
   34% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--twist)) scale(1.045); }
   67% { transform: translate(calc(-50% - var(--dx) * .32), calc(-50% - var(--dy) * .36)) rotate(var(--turn)) scale(.97); }
+}
+/* 绿云专属:绿色柔光呼吸,与漂浮动画叠加运行 */
+@keyframes pl-cloud-glow {
+  0%, 100% { filter: brightness(.9) drop-shadow(0 0 6px rgba(147, 241, 117, .25)); }
+  50% { filter: brightness(1.12) drop-shadow(0 0 20px rgba(147, 241, 117, .65)); }
 }
 
 /* ---- 标题区:Pass logo + 3D 星星 + 后缀文字 / 轮播第二行 ---- */
@@ -273,8 +281,8 @@
 .pl-primary:hover:not(:disabled) { background: var(--pl-blue-hover); }
 .pl-primary:active:not(:disabled) { transform: scale(.986); }
 .pl-primary:disabled { opacity: .55; cursor: default; }
-.pl-hint { margin: 8px 0 16px; color: var(--pl-ink-2); font-size: 12px; line-height: 1.5; text-align: center; }
-.pl-legal { margin: 12px 0 0; color: var(--pl-ink-3); font-size: 12px; line-height: 1.6; text-align: center; }
+.pl-hint { margin: 8px 0 16px; color: var(--pl-ink-2); font-size: 13px; line-height: 1.55; text-align: center; }
+.pl-legal { margin: 12px 0 0; color: var(--pl-ink-2); font-size: 13px; line-height: 1.65; text-align: center; }
 .pl-legal-link { color: #95c0ff; }
 .pl-legal-link:hover { text-decoration: underline; }
 .pl-legal-link--placeholder { cursor: default; }

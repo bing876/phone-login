@@ -6,7 +6,7 @@
  *
  * 资源（assets/ 目录,需一并拷贝）：
  *   pass-wordmark.png  — "Pass" 品牌 logo
- *   mascot-star/ghost/cat.png、hero-blue.png — 背景漂浮装饰
+ *   mascot-star/ghost/cat/cloud.png、hero-blue.png — 背景漂浮装饰(每种吉祥物各 1 个)
  *   slide-trip/todos/report.png — 标题轮播小图标
  *   pass-star.mjs      — 标题 3D 星星渲染引擎（从设计稿原样提取,export mountAvatar）
  *
@@ -18,6 +18,7 @@ import wordmarkUrl from "./assets/pass-wordmark.png";
 import mascotStarUrl from "./assets/mascot-star.png";
 import mascotGhostUrl from "./assets/mascot-ghost.png";
 import mascotCatUrl from "./assets/mascot-cat.png";
+import mascotCloudUrl from "./assets/mascot-cloud.png";
 import heroBlueUrl from "./assets/hero-blue.png";
 import slideTripUrl from "./assets/slide-trip.png";
 import slideTodosUrl from "./assets/slide-todos.png";
@@ -59,14 +60,13 @@ const DEFAULT_SLIDES = [
 const PHONE_RE = /^1[3-9][0-9]{9}$/;
 const CODE_LENGTH = 6;
 
-/** 背景漂浮装饰:star/ghost/cat 复用大图,blue 用小图。 */
+/** 背景漂浮装饰:每种吉祥物各 1 个(star/ghost/blue/cat/cloud)。 */
 const HERO_SPRITES = [
   { cls: "pl-hero-ivory", src: mascotStarUrl },
   { cls: "pl-hero-violet", src: mascotGhostUrl },
   { cls: "pl-hero-blue", src: heroBlueUrl },
   { cls: "pl-hero-pink", src: mascotCatUrl },
-  { cls: "pl-hero-amber", src: mascotStarUrl },
-  { cls: "pl-hero-mint", src: mascotGhostUrl },
+  { cls: "pl-hero-cloud", src: mascotCloudUrl },
 ];
 
 function normalizePhone(raw: string): string {

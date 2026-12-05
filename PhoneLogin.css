@@ -314,7 +314,8 @@
   .phone-login__heading { font-size: clamp(30px, 7.5vw, 49px); margin-bottom: 20px; }
 }
 
-/* ---- 填名字引导页:隐藏登录标题,只留背景 + 窗口按钮,中间重新布局 ---- */
+/* ---- 填名字引导页:隐藏登录标题和背景点阵,只留窗口按钮,中间重新布局 ---- */
+.phone-login__card:has(.phone-login__content[data-step="name"]) .phone-login__field { display: none; }
 .phone-login__content[data-step="name"] { inset: 0; padding-inline: 24px; }
 .phone-login__content[data-step="name"] .phone-login__heading { display: none; }
 .phone-login__content[data-step="name"] .phone-login__inner { width: min(440px, 100%); }

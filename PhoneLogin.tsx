@@ -14,7 +14,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import "./PhoneLogin.css";
-import wordmarkUrl from "./assets/pass-wordmark.png";
+import wordmarkUrl from "./assets/pass-wordmark-a-blue-violet.png";
 import mascotStarUrl from "./assets/mascot-star.png";
 import mascotGhostUrl from "./assets/mascot-ghost.png";
 import mascotCatUrl from "./assets/mascot-cat.png";
@@ -86,7 +86,7 @@ export function PhoneLogin({
   resendSeconds = 60,
   slides = DEFAULT_SLIDES,
   brandMark = <img className="pl-wordmark" alt="Pass" draggable={false} src={wordmarkUrl} />,
-  headingSuffix = "，新成员",
+  headingSuffix = "，AI that gets it done for you",
   termsHref,
   privacyHref,
   onMinimize,
@@ -163,7 +163,7 @@ export function PhoneLogin({
     void import("./assets/pass-star.mjs").then(({ mountAvatar }) => {
       if (cancelled) return;
       starInstance.current = mountAvatar(host, {
-        body: "star", color: "#FFFFFF", eyeColor: "#121212",
+        body: "star", color: "#0866ff", eyeColor: "#121212",
         size: 93, state: "idle", followPointer: false,
       });
     });
@@ -341,9 +341,10 @@ export function PhoneLogin({
 
         <div className="phone-login__content" data-step={step}>
           <div className="phone-login__inner">
+            <div className="pl-top-logo">{brandMark}</div>
             <h1 className="phone-login__heading">
               <span className="phone-login__heading-first">
-                {brandMark}
+                Pass
                 <span className="phone-login__avatar" aria-hidden="true" ref={avatarRef}>
                   <span className="phone-login__star-renderer" ref={starRef} />
                 </span>
@@ -366,22 +367,22 @@ export function PhoneLogin({
                     <span className="pl-sr-only">手机号</span>
                     <input
                       ref={phoneRef} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={24}
-                      placeholder="请输入手机号" value={phone}
+                      placeholder="Mobile number or email" value={phone}
                       aria-invalid={Boolean(phoneError)} aria-describedby="pl-phone-error"
                       onChange={(e) => { setPhone(e.target.value); setPhoneError(""); }}
                     />
                   </label>
                   <p className="pl-error" id="pl-phone-error" role="alert">{phoneError}</p>
-                  <p className="pl-hint">你可能会通过你的手机号收到我们的短信通知。</p>
+                  <p className="pl-hint">You may receive SMS notifications from us by your mobile number. <a className="pl-details" href="#" onClick={(e) => e.preventDefault()}>Learn more</a></p>
                   <button className="pl-primary" type="submit" disabled={busy}>
-                    {busy ? "发送中…" : "登录或创建账号"}
+                    {busy ? "请稍候…" : "Continue"}
                   </button>
                   <p className="pl-legal">
-                    注册登录即代表已阅读并同意我们的
-                    {termsHref ? <a className="pl-legal-link" href={termsHref} target="_blank" rel="noreferrer">用户协议</a> : <span className="pl-legal-link pl-legal-link--placeholder">用户协议</span>}
-                    {" "}与{" "}
-                    {privacyHref ? <a className="pl-legal-link" href={privacyHref} target="_blank" rel="noreferrer">隐私政策</a> : <span className="pl-legal-link pl-legal-link--placeholder">隐私政策</span>}
-                    ；未注册的手机号将自动注册
+                    By continuing, you agree to our{" "}
+                    {termsHref ? <a className="pl-legal-link" href={termsHref} target="_blank" rel="noreferrer">Terms</a> : <span className="pl-legal-link pl-legal-link--placeholder">Terms</span>}
+                    {" "}and{" "}
+                    {privacyHref ? <a className="pl-legal-link" href={privacyHref} target="_blank" rel="noreferrer">Privacy Policy</a> : <span className="pl-legal-link pl-legal-link--placeholder">Privacy Policy</span>}
+                    .
                   </p>
                 </form>
               </section>
@@ -464,6 +465,7 @@ export function PhoneLogin({
             )}
           </div>
         </div>
+        <div className="pl-bottom"><button className="pl-learn" type="button">Learn more ↓</button></div>
       </div>
     </main>
   );

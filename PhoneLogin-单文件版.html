@@ -331,23 +331,11 @@
   text-align: center;
   animation: pl-enter .45s cubic-bezier(.2, .65, .25, 1) both;
 }
-.pl-onboard-mark {
-  width: 64px; height: 64px; margin: 0 auto 22px;
-  display: grid; place-items: center;
-  border-radius: 20px;
-  background: linear-gradient(145deg, #2b2d31, #1b1c1f);
-  border: 1px solid #3a3c40;
-  color: #b9bbc4; font-size: 30px; line-height: 1;
-}
-.pl-onboard-title { margin: 0 0 10px; color: var(--pl-ink); font-size: clamp(24px, 5vw, 32px); font-weight: 500; line-height: 1.25; letter-spacing: -.01em; }
-.pl-onboard-sub { margin: 0 0 32px; color: var(--pl-ink-2); font-size: 14px; line-height: 1.6; }
 .pl-onboard-form { width: 100%; }
 .pl-onboard-field { height: 56px; background: #252629; }
 .pl-onboard-skip { display: block; margin: 16px auto 0; }
-@media (max-height: 590px) {
-  .pl-onboard-mark { width: 48px; height: 48px; margin-bottom: 14px; font-size: 22px; }
-  .pl-onboard-sub { margin-bottom: 20px; }
-}
+/* 无标题时,引导内容整体居中偏上一点更自然 */
+.pl-onboard-form { padding-top: 8px; }
 </style>
 </head>
 <body>
@@ -19967,7 +19955,18 @@ Please compile your catalog first.
     const starRef = (0, import_react.useRef)(null);
     const fieldRef = (0, import_react.useRef)(null);
     const resendAt = (0, import_react.useRef)(0);
+    const autoSubmitted = (0, import_react.useRef)(false);
     const starInstance = (0, import_react.useRef)(null);
+    (0, import_react.useEffect)(() => {
+      if (step !== "code") {
+        autoSubmitted.current = false;
+        return;
+      }
+      const code = digits.join("");
+      if (code.length !== CODE_LENGTH || digits.some((d) => !d) || autoSubmitted.current || busy) return;
+      autoSubmitted.current = true;
+      void verifyAndAdvance(code);
+    }, [digits, step, busy]);
     (0, import_react.useEffect)(() => {
       if (slides.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const timer = setTimeout(() => {
@@ -20059,9 +20058,9 @@ Please compile your catalog first.
         const start = clean.length === CODE_LENGTH ? 0 : index;
         const end = Math.min(start + clean.length, CODE_LENGTH);
         for (let i = start; i < end; i++) next[i] = clean[i - start];
-        focusCode(Math.min(end, CODE_LENGTH - 1));
         return next;
       });
+      focusCode(Math.min(index + clean.length, CODE_LENGTH - 1));
     }
     async function submitPhone(event) {
       event.preventDefault();
@@ -20088,6 +20087,19 @@ Please compile your catalog first.
       setStep("code");
       requestAnimationFrame(() => focusCode(0));
     }
+    async function verifyAndAdvance(code) {
+      if (busy) return;
+      setBusy(true);
+      const result = await verifyCode({ phone, code });
+      setBusy(false);
+      if (!result.ok) {
+        triggerInvalid(result.error, 0);
+        return;
+      }
+      setNameError("");
+      setStep("name");
+      requestAnimationFrame(() => nameRef.current?.focus());
+    }
     async function submitCode(event) {
       event.preventDefault();
       const code = digits.join("");
@@ -20096,16 +20108,7 @@ Please compile your catalog first.
         triggerInvalid("\u8BF7\u8F93\u5165 6 \u4F4D\u9A8C\u8BC1\u7801\u3002", firstEmpty === -1 ? 0 : firstEmpty);
         return;
       }
-      setBusy(true);
-      const result = await verifyCode({ phone, code });
-      setBusy(false);
-      if (!result.ok) {
-        triggerInvalid(result.error, digits.findIndex((d) => !d) === -1 ? 0 : 0);
-        return;
-      }
-      setNameError("");
-      setStep("name");
-      requestAnimationFrame(() => nameRef.current?.focus());
+      await verifyAndAdvance(code);
     }
     async function submitName(event) {
       event.preventDefault();
@@ -20260,40 +20263,35 @@ Please compile your catalog first.
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "pl-sr-only", role: "status", "aria-live": "polite", children: remaining > 0 ? `${remaining} \u79D2\u540E\u53EF\u91CD\u65B0\u53D1\u9001` : "\u53EF\u91CD\u65B0\u53D1\u9001\u9A8C\u8BC1\u7801" })
           ] })
         ] }),
-        step === "name" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "pl-onboard", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pl-onboard-mark", "aria-hidden": "true", children: "\u2726" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: "pl-onboard-title", children: "\u6B22\u8FCE\u6765\u5230 Tomorrow" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "pl-onboard-sub", children: "\u6700\u540E\u4E00\u6B65\uFF0C\u544A\u8BC9\u6211\u4EEC\u600E\u4E48\u79F0\u547C\u4F60" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { className: "pl-onboard-form", onSubmit: (e2) => void submitName(e2), noValidate: true, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "pl-field pl-onboard-field", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "pl-sr-only", children: "\u4F60\u7684\u540D\u5B57" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                "input",
-                {
-                  ref: nameRef,
-                  type: "text",
-                  autoComplete: "nickname",
-                  maxLength: 24,
-                  placeholder: "\u8BF7\u8F93\u5165\u4F60\u7684\u540D\u5B57",
-                  value: displayName,
-                  "aria-invalid": Boolean(nameError),
-                  "aria-describedby": "pl-name-error",
-                  onChange: (e2) => {
-                    setDisplayName(e2.target.value);
-                    setNameError("");
-                  }
+        step === "name" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", { className: "pl-onboard", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", { className: "pl-onboard-form", onSubmit: (e2) => void submitName(e2), noValidate: true, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "pl-field pl-onboard-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "pl-sr-only", children: "\u4F60\u7684\u540D\u5B57" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              "input",
+              {
+                ref: nameRef,
+                type: "text",
+                autoComplete: "nickname",
+                maxLength: 24,
+                placeholder: "\u8BF7\u8F93\u5165\u4F60\u7684\u540D\u5B57",
+                value: displayName,
+                "aria-invalid": Boolean(nameError),
+                "aria-describedby": "pl-name-error",
+                onChange: (e2) => {
+                  setDisplayName(e2.target.value);
+                  setNameError("");
                 }
-              )
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "pl-error", id: "pl-name-error", role: "alert", children: nameError }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "pl-primary", type: "submit", disabled: busy, children: busy ? "\u4FDD\u5B58\u4E2D\u2026" : "\u8FDB\u5165 Tomorrow" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "pl-text pl-onboard-skip", type: "button", onClick: () => {
-              setDisplayName("");
-              setNameError("");
-              window.location.assign(redirectTo);
-            }, children: "\u6682\u65F6\u8DF3\u8FC7" })
-          ] })
-        ] })
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "pl-error", id: "pl-name-error", role: "alert", children: nameError }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "pl-primary", type: "submit", disabled: busy, children: busy ? "\u4FDD\u5B58\u4E2D\u2026" : "\u8FDB\u5165 Tomorrow" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "pl-text pl-onboard-skip", type: "button", onClick: () => {
+            setDisplayName("");
+            setNameError("");
+            window.location.assign(redirectTo);
+          }, children: "\u6682\u65F6\u8DF3\u8FC7" })
+        ] }) })
       ] }) })
     ] }) });
   }

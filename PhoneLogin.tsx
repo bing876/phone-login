@@ -112,7 +112,17 @@ export function PhoneLogin({
   const starRef = useRef<HTMLSpanElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const resendAt = useRef(0);
+  const autoSubmitted = useRef(false);
   const starInstance = useRef<{ followPointer(enabled: boolean): void; destroy(): void } | null>(null);
+
+  // 国内主流:6 位验证码填满自动提交,无需点按钮。用 ref 防重复触发。
+  useEffect(() => {
+    if (step !== "code") { autoSubmitted.current = false; return; }
+    const code = digits.join("");
+    if (code.length !== CODE_LENGTH || digits.some((d) => !d) || autoSubmitted.current || busy) return;
+    autoSubmitted.current = true;
+    void verifyAndAdvance(code);
+  }, [digits, step, busy]);
 
   // 标题轮播(首句 3.6s,其余 2.88s;尊重系统"减少动态效果"设置)
   useEffect(() => {
@@ -210,9 +220,9 @@ export function PhoneLogin({
       const start = clean.length === CODE_LENGTH ? 0 : index;
       const end = Math.min(start + clean.length, CODE_LENGTH);
       for (let i = start; i < end; i++) next[i] = clean[i - start];
-      focusCode(Math.min(end, CODE_LENGTH - 1));
       return next;
     });
+    focusCode(Math.min(index + clean.length, CODE_LENGTH - 1));
   }
 
   async function submitPhone(event: FormEvent) {
@@ -238,6 +248,22 @@ export function PhoneLogin({
     requestAnimationFrame(() => focusCode(0));
   }
 
+  /** 校验验证码并进入引导页;自动提交与按钮提交共用。 */
+  async function verifyAndAdvance(code: string) {
+    if (busy) return;
+    setBusy(true);
+    const result = await verifyCode({ phone, code });
+    setBusy(false);
+    if (!result.ok) {
+      triggerInvalid(result.error, 0);
+      return;
+    }
+    // 验证码通过 → 进入填写名字引导页(最后一步保存后才跳主应用)
+    setNameError("");
+    setStep("name");
+    requestAnimationFrame(() => nameRef.current?.focus());
+  }
+
   async function submitCode(event: FormEvent) {
     event.preventDefault();
     const code = digits.join("");
@@ -246,17 +272,7 @@ export function PhoneLogin({
       triggerInvalid("请输入 6 位验证码。", firstEmpty === -1 ? 0 : firstEmpty);
       return;
     }
-    setBusy(true);
-    const result = await verifyCode({ phone, code });
-    setBusy(false);
-    if (!result.ok) {
-      triggerInvalid(result.error, digits.findIndex((d) => !d) === -1 ? 0 : 0);
-      return;
-    }
-    // 验证码通过 → 进入填写名字引导页(最后一步保存后才跳主应用)
-    setNameError("");
-    setStep("name");
-    requestAnimationFrame(() => nameRef.current?.focus());
+    await verifyAndAdvance(code);
   }
 
   /** 引导页:保存名字后进入主应用。名字可留空(跳过),非空时限制长度。 */
@@ -426,9 +442,6 @@ export function PhoneLogin({
 
             {step === "name" && (
               <section className="pl-onboard">
-                <div className="pl-onboard-mark" aria-hidden="true">✦</div>
-                <h2 className="pl-onboard-title">欢迎来到 Tomorrow</h2>
-                <p className="pl-onboard-sub">最后一步，告诉我们怎么称呼你</p>
                 <form className="pl-onboard-form" onSubmit={(e) => void submitName(e)} noValidate>
                   <label className="pl-field pl-onboard-field">
                     <span className="pl-sr-only">你的名字</span>

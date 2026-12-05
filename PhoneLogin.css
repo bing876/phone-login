@@ -98,7 +98,7 @@
 .pl-hero-blue   { --x:21%; --y:78%; --turn:11deg; --twist:-8deg; --dx:47px; --dy:33px; --cycle:20s; --phase:-5s; --size:265px; --ink:.75; --tone:brightness(.82) sepia(.95) saturate(3.4) hue-rotate(166deg); }
 .pl-hero-pink   { --x:79%; --y:78%; --turn:-13deg; --twist:7deg; --dx:-61px; --dy:31px; --cycle:21s; --phase:-15s; --size:248px; --ink:.64; --tone:saturate(.85); }
 /* 新增绿云吉祥物:居中偏上,配绿色柔光呼吸(见 pl-cloud-glow) */
-.pl-hero-cloud  { --x:50%; --y:15%; --turn:-8deg; --twist:9deg; --dx:22px; --dy:26px; --cycle:19s; --phase:-6s; --size:130px; --ink:.5; --tone:brightness(.9); }
+.pl-hero-cloud  { --x:50%; --y:15%; --turn:-8deg; --twist:9deg; --dx:22px; --dy:26px; --cycle:19s; --phase:-6s; --size:210px; --ink:.85; --tone:brightness(1.05); }
 @media (prefers-reduced-motion: no-preference) {
   .phone-login__sprite { animation: pl-hero-flow var(--cycle) var(--phase) ease-in-out infinite; animation-play-state: paused; }
   .phone-login__field[data-visible] .phone-login__sprite { animation-play-state: running; }

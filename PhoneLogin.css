@@ -211,7 +211,7 @@
   text-align: left;
 }
 .pl-field:hover { border-color: #666; }
-.pl-field:focus-within { border-color: #d9d9d7; box-shadow: 0 0 0 2px #f5f4ef24; }
+.pl-field:focus-within { border-color: #8e8f8b; box-shadow: none; }
 .pl-field:has(input[aria-invalid="true"]) { border-color: #f28f92; }
 .pl-field input {
   font-family: var(--pl-font);
@@ -282,6 +282,8 @@
 .pl-primary:active:not(:disabled) { transform: scale(.986); }
 .pl-primary:disabled { opacity: .55; cursor: default; }
 .pl-hint { margin: 8px 0 16px; color: var(--pl-ink-2); font-size: 13px; line-height: 1.55; text-align: center; }
+.pl-name-hint { margin: -8px 0 20px; }
+.pl-name-skip { margin: 12px 0 0; text-align: center; }
 .pl-legal { margin: 12px 0 0; color: var(--pl-ink-2); font-size: 13px; line-height: 1.65; text-align: center; }
 .pl-legal-link { color: #95c0ff; }
 .pl-legal-link:hover { text-decoration: underline; }

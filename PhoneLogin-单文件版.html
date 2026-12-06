@@ -182,7 +182,14 @@
   height: 1.49em;
   translate: -50% -50%;
 }
-/* 星星不做自动漂浮动画,只保留引擎的鼠标跟随(gaze) */
+@media (prefers-reduced-motion: no-preference) {
+  .phone-login__avatar:not([data-following]) .phone-login__star-renderer { animation: pl-star-idle 4.8s ease-in-out infinite; }
+}
+@keyframes pl-star-idle {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  26% { transform: translateY(-3px) rotate(-5deg); }
+  72% { transform: translateY(1px) rotate(4deg); }
+}
 .phone-login__heading-second { display: block; }
 .phone-login__heading-slide {
   display: flex;
@@ -204,15 +211,15 @@
   display: flex;
   align-items: center;
   height: 54px;
-  padding: 0 20px;
-  border: 1.5px solid #a9cbff;
-  border-radius: 27px;
-  background: #ffffff;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: #252629;
   text-align: left;
 }
-.pl-field:hover { border-color: #6aa5ff; }
-.pl-field:focus-within { border-color: #2361bd; box-shadow: 0 0 0 3px rgba(35, 97, 189, .2); }
-.pl-field:has(input[aria-invalid="true"]) { border-color: #e04141; }
+.pl-field:hover { border-color: #666; }
+.pl-field:focus-within { border-color: #8e8f8b; box-shadow: none; }
+.pl-field:has(input[aria-invalid="true"]) { border-color: #f28f92; }
 .pl-field input {
   font-family: var(--pl-font);
   /* Segoe UI 排在字体栈前,数字仍是等宽无衬线,不会退成宋体数字 */
@@ -223,7 +230,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  color: #1a1a1a;
+  color: var(--pl-ink);
   font-size: 16px;
   font-weight: 400;
   line-height: 1.4;
@@ -234,7 +241,7 @@
   text-rendering: optimizeLegibility;
 }
 .pl-field input::placeholder {
-  color: #8a8d91;
+  color: var(--pl-ink-3);
   font-size: 16px;
   letter-spacing: .02em;
 }
@@ -246,15 +253,14 @@
   gap: 12px;
   margin: 8px 0 16px;
 }
-.pl-code-field { height: 58px; padding: 0; border-radius: 12px; background: #ffffff; border-color: #a9cbff; }
-.pl-code-field:focus-within { border-color: #2361bd; box-shadow: 0 0 0 3px rgba(35, 97, 189, .2); }
+.pl-code-field { height: 58px; padding: 0; border-radius: 12px; }
+.pl-code-field:focus-within { border-color: #8b8d92; box-shadow: none; }
 .pl-code-field input {
   text-align: center;
   font-size: 24px;
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0;
-  color: #1a1a1a;
 }
 .pl-code-fields[data-invalid] .pl-code-field { border-color: #f28f92; box-shadow: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -15661,7 +15667,7 @@
       y = false, ie(0);
     }, rest() {
       x = false;
-      let e3 = { clip: avatarDesigns.has(r) ? avatarFrontRest : Fa, name: ro, isPlaying: false, phase: 0, isRest: true };
+      let e3 = { clip: Fa, name: ro, isPlaying: false, phase: 0, isRest: true };
       C == null && (S == null || S.name === ro) ? S ?? ce(e3) : le(e3);
     }, seek: ie, setBody(e3, { isInstant: t2 = false } = {}) {
       i = true, !t2 && !si.has(e3) && !si.has(r) ? ge2(e3) : (r = e3, a = [], o.x = 1, o.v = 0);
@@ -18205,6 +18211,20 @@
   function d_(e2, t) {
     return e2.length === t.length && e2.every((e3, n) => e3 === t[n]);
   }
+  function f_(e2) {
+    switch (e2) {
+      case `blob`:
+        return `sphere`;
+      case `flower`:
+        return `starFlower`;
+      case `heart`:
+        return `heartChubby`;
+      case `star`:
+        return `star6`;
+      default:
+        return e2;
+    }
+  }
   function m_(e2, t) {
     return t == null ? { ink: p_, spot: p_, cutout: true, inkPaint: e2 } : { ink: p_, spot: p_, cutout: false, inkPaint: e2, spotPaint: t };
   }
@@ -18391,65 +18411,176 @@
     let t = S_(e2);
     return Object.fromEntries(Object.entries(iv).map(([n, r]) => [lv(n), cv(r, e2, t)]));
   }
+  function triangulate(points) {
+    const area = points.reduce((s, p, i) => {
+      const q2 = points[(i + 1) % points.length];
+      return s + p.x * q2.y - q2.x * p.y;
+    }, 0);
+    const ids = points.map((_, i) => i);
+    if (area < 0) ids.reverse();
+    const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    const triangles = [];
+    let guard = points.length * points.length;
+    while (ids.length > 3 && guard-- > 0) {
+      let clipped = false;
+      for (let i = 0; i < ids.length; i++) {
+        const a = ids[(i + ids.length - 1) % ids.length], b = ids[i], c = ids[(i + 1) % ids.length];
+        if (cross(points[a], points[b], points[c]) <= 1e-10) continue;
+        if (ids.some((v) => v !== a && v !== b && v !== c && cross(points[a], points[b], points[v]) >= -1e-10 && cross(points[b], points[c], points[v]) >= -1e-10 && cross(points[c], points[a], points[v]) >= -1e-10)) continue;
+        triangles.push([a, b, c]);
+        ids.splice(i, 1);
+        clipped = true;
+        break;
+      }
+      if (!clipped) throw new Error("\u65E0\u6CD5\u4E09\u89D2\u5316\u6B64\u8F6E\u5ED3");
+    }
+    if (ids.length === 3) triangles.push(ids);
+    return triangles;
+  }
+  function exportOBJ(id2) {
+    if (!characterById.has(id2)) throw new Error("Unknown avatar");
+    const c = characterById.get(id2), rings = hc[id2]().silhouette.rings.map((ring) => {
+      const cleaned = ring.filter((p, i) => !i || Math.hypot(p.x - ring[i - 1].x, p.y - ring[i - 1].y) > 1e-8);
+      if (Math.hypot(cleaned[0].x - cleaned.at(-1).x, cleaned[0].y - cleaned.at(-1).y) < 1e-8) cleaned.pop();
+      return cleaned;
+    }), n = rings[0].length;
+    const lines = ["# White avatar suite - static neutral geometry", "mtllib avatars.mtl", "o " + id2, "usemtl white"];
+    const vertices = rings.flat();
+    for (const p of vertices) lines.push(`v ${p.x} ${p.y} ${p.z}`);
+    const triangles = triangulate(rings[0]);
+    for (const [a, b, c2] of triangles) lines.push(`f ${c2 + 1} ${b + 1} ${a + 1}`);
+    const back = (rings.length - 1) * n;
+    for (const [a, b, c2] of triangles) lines.push(`f ${back + a + 1} ${back + b + 1} ${back + c2 + 1}`);
+    for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < n; i++) {
+      const k = (i + 1) % n, a = j * n + i + 1, b = j * n + k + 1, c2 = (j + 1) * n + k + 1, d = (j + 1) * n + i + 1;
+      lines.push(`f ${a} ${b} ${c2}`, `f ${a} ${c2} ${d}`);
+    }
+    const eyes = Fo(id2, Si.neutral.map(Di));
+    let offset = vertices.length;
+    lines.push("usemtl eyes");
+    for (const loop of eyes.loops) {
+      for (const p of loop) lines.push(`v ${p.x} ${p.y} ${c.depth + 3e-3}`);
+      for (const t of triangulate(loop)) lines.push("f " + t.map((i) => offset + i + 1).join(" "));
+      offset += loop.length;
+    }
+    return lines.join("\n");
+  }
   function mountAvatar(host, options = {}) {
-    const {
-      color = "#FFFFFF",
-      eyeColor = "#121212",
-      size = 192,
-      state = "idle",
-      followPointer = false
-    } = options;
-    if (!host) throw new Error("mountAvatar: host is required");
-    const canvas = host;
-    const id2 = "pass-star-" + Math.random().toString(36).slice(2);
-    const controller = x_({
-      id: id2,
-      body: "referenceTomorrowStar",
-      state,
-      size,
+    const config = { shape: "star", color: "#FFFFFF", eyeColor: "#121212", size: 320, state: "idle", followPointer: true, ...options };
+    const canvas = document.createElement("div");
+    canvas.style.cssText = "width:100%;height:100%";
+    host.style.width = config.size + "px";
+    host.style.height = config.size + "px";
+    host.append(canvas);
+    const driver = x_({
+      id: "standalone-avatar-" + ++avatarInstance,
+      seed: options.seed ?? "preview-bot",
+      body: characterById.has(config.shape) ? config.shape : f_(config.shape),
+      appearance: m_(config.color, config.eyeColor),
+      state: config.state,
+      size: config.size,
       fill: 0.6,
-      appearance: m_(color, eyeColor),
-      isPlaying: false,
-      isFollowingPointer: Boolean(followPointer)
+      maxFrameRate: 60,
+      isPlaying: true,
+      isFollowingPointer: config.followPointer
     });
-    const detach = controller.attach({ host, canvas });
-    let following = Boolean(followPointer);
-    function pointOf(event) {
-      const rect = canvas.getBoundingClientRect();
-      return va(rect, { x: event.clientX, y: event.clientY }, 0.5);
+    const detach = driver.attach({ host, canvas });
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let state = config.state;
+    let paused = false;
+    let frozenCanvas;
+    let disposed = false;
+    let beatTimer;
+    let lookTimer;
+    function scheduleIdle() {
+      clearTimeout(beatTimer);
+      if (disposed || paused || reducedMotion || state !== "idle") return;
+      beatTimer = setTimeout(() => {
+        if (Math.random() < 0.6) {
+          driver.blink();
+        } else {
+          const direction = ["left", "right", "up"][Math.floor(Math.random() * 3)];
+          driver.look(direction);
+          lookTimer = setTimeout(() => driver.look("center"), 700);
+        }
+        scheduleIdle();
+      }, 6e3 + Math.random() * 6e3);
     }
-    function onMove(event) {
-      if (following && event.pointerType !== "touch") controller.gaze(pointOf(event));
+    function clearIdle() {
+      clearTimeout(beatTimer);
+      clearTimeout(lookTimer);
+      driver.look("center");
     }
-    function onLeave() {
-      controller.gaze(null);
-    }
-    host.addEventListener("pointermove", onMove, { passive: true });
-    host.addEventListener("pointerleave", onLeave);
-    host.addEventListener("pointercancel", onLeave);
-    window.addEventListener("blur", onLeave);
+    const onTap = (event) => {
+      if (paused || reducedMotion) return;
+      if (event.detail > 1) driver.poke("spin", 1);
+      else driver.poke("bounce", 1);
+      driver.blink();
+    };
+    host.addEventListener("click", onTap);
+    host.style.cursor = "pointer";
+    host.setAttribute("role", "button");
+    host.setAttribute("tabindex", "0");
+    host.setAttribute("aria-label", "\u4E92\u52A8\u5934\u50CF\uFF0C\u70B9\u51FB\u8F7B\u5F39\uFF0C\u53CC\u51FB\u8F6C\u8EAB");
+    const onKey = (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        onTap({ detail: 1 });
+      }
+    };
+    host.addEventListener("keydown", onKey);
+    scheduleIdle();
     return {
+      setState(next) {
+        state = next;
+        clearIdle();
+        driver.setState(next);
+        scheduleIdle();
+      },
+      setShape(shape) {
+        driver.setBody(characterById.has(shape) ? shape : f_(shape));
+      },
+      setColor(color, eyeColor = config.eyeColor) {
+        driver.update({ appearance: m_(color, eyeColor) });
+      },
       followPointer(enabled) {
-        following = Boolean(enabled);
-        controller.update({ isFollowingPointer: following });
-        if (!following) controller.gaze(null);
+        driver.update({ isFollowingPointer: enabled });
       },
       blink() {
-        controller.blink();
+        driver.blink();
+      },
+      look(direction) {
+        driver.look(direction);
+      },
+      pause() {
+        if (paused) return;
+        paused = true;
+        clearIdle();
+        driver.setPlaying(false);
+        frozenCanvas = canvas.cloneNode(true);
+        canvas.replaceWith(frozenCanvas);
+      },
+      play() {
+        if (!paused) return;
+        paused = false;
+        frozenCanvas?.replaceWith(canvas);
+        frozenCanvas = null;
+        driver.setPlaying(true);
+        scheduleIdle();
       },
       destroy() {
-        host.removeEventListener("pointermove", onMove);
-        host.removeEventListener("pointerleave", onLeave);
-        host.removeEventListener("pointercancel", onLeave);
-        window.removeEventListener("blur", onLeave);
+        disposed = true;
+        clearTimeout(beatTimer);
+        clearTimeout(lookTimer);
+        host.removeEventListener("click", onTap);
+        host.removeEventListener("keydown", onKey);
         detach();
+        frozenCanvas?.remove();
+        canvas.remove();
       }
     };
   }
-  function exportOBJ() {
-    throw new Error("exportOBJ is not supported in this build");
-  }
-  var import_meta, e, O, de, fe, pe, me, Se, Ce, we, Te, Ee, Oe, ke, Ae, je, Me, Ne, Pe, Fe, M, Le, Re, Be, He, qe, Je, Xe, st, ct, lt, ht, gt, _t, vt, Ct, Lt, Rt, zt, Vt, Ht, un, fn, pn, mn, hn, gn, _n, Cn, wn, Zn, rr, ir, ar, br, xr, Sr, Cr, N, wr, P, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Hr, Qr, $r, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, fi, Si, Ai, ji, Mi, ra, ia, aa, oa, sa, ca, fa, pa, ma, ha, ya, ba, xa, Sa, Ca, wa, Ta, ka, Aa, ja, Ma, Na, Pa, Fa, Ya, Xa, Za, Qa, $a, eo, to, no, ro, po, mo, ho, go, _o, yo, Co, wo, To, Eo, Do, Oo, ko, Ao, jo, Mo, No, Po, L, Qo, $o, es, fs, ps, R, ms, hs, gs, _s, vs, ys, bs, xs, Ss, Cs, ws, Ts, Es, Ds, Os, ks, As, js, Ms, Ns, Ps, Fs, Is, Ls, Rs, zs, Bs, Vs, Hs, Us, Ws, Gs, Ks, qs, Js, Ys, Zs, Qs, $s, ec, tc, nc, rc, ic, ac, oc, sc, cc, lc, uc, dc, fc, pc, mc, hc, gc, _c, qc, Jc, Yc, Xc, Zc, z, Qc, $c, el, tl, nl, rl, Cl, wl, Tl, El, Dl, Ol, kl, Al, jl, Ml, Nl, Pl, Fl, Il, Ll, Rl, iu, au, ou, su, _e2, _a2, cu, Cu, wu, Tu, Eu, Du, Ou, ku, Au, V, ju, Mu, Bu, Vu, Hu, Uu, Wu, Gu, nd, rd, id, ad, od, sd, cd, ld, ud, dd, fd, H, Cd, wd, Td, Ed, Dd, U, Od, W, kd, G, K, Ad, q, jd, Md, Nd, Pd, Fd, Id, Ld, Rd, zd, Bd, Vd, Hd, Ud, Wd, Gd, Kd, qd, Jd, J, Yd, Xd, Zd, Qd, $d, ef, tf, nf, rf, af, of, sf, cf, lf, uf, df, ff, pf, mf, hf, gf, _f, vf, yf, bf, xf, Sf, Cf, wf, Tf, Ef, Df, Of, kf, Af, wp, Tp, Ep, Dp, Op, kp, Ap, jp, Mp, Np, Pp, X, em, tm, nm, Dm, Gm, Km, qm, Jm, Ym, Xm, Zm, ih, ah, oh, sh, ch, lh, uh, dh, fh, ph, mh, hh, gh, Lh, Rh, zh, Bh, Vh, Hh, Uh, Wh, Gh, Kh, qh, Jh, Yh, Xh, Zh, Qh, $h, eg, tg, ng, rg, ig, ag, og, sg, cg, lg, ug, dg, fg, pg, mg, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, jg, Mg, Ng, Pg, Fg, Ig, Lg, Rg, zg, Bg, Vg, Hg, Ug, Gg, Kg, qg, a_, o_, s_, p_, h_, g_, __, C_, w_, T_, E_, D_, O_, k_, A_, j_, M_, N_, F_, L_, H_, U_, W_, J_, Y_, X_, Z_, Q, $_, $, ev, tv, iv, fv, mv, Hv, avatarRecipes, avatarFrontRest, avatarDesigns, starBody, characters, stateGroups;
+  var import_meta, e, O, de, fe, pe, me, Se, Ce, we, Te, Ee, Oe, ke, Ae, je, Me, Ne, Pe, Fe, M, Le, Re, Be, He, qe, Je, Xe, st, ct, lt, ht, gt, _t, vt, Ct, Lt, Rt, zt, Vt, Ht, un, fn, pn, mn, hn, gn, _n, Cn, wn, Zn, rr, ir, ar, br, xr, Sr, Cr, N, wr, P, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Hr, Qr, $r, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, fi, Si, Ai, ji, Mi, ra, ia, aa, oa, sa, ca, fa, pa, ma, ha, ya, ba, xa, Sa, Ca, wa, Ta, ka, Aa, ja, Ma, Na, Pa, Fa, Ya, Xa, Za, Qa, $a, eo, to, no, ro, po, mo, ho, go, _o, yo, Co, wo, To, Eo, Do, Oo, ko, Ao, jo, Mo, No, Po, L, Qo, $o, es, fs, ps, R, ms, hs, gs, _s, vs, ys, bs, xs, Ss, Cs, ws, Ts, Es, Ds, Os, ks, As, js, Ms, Ns, Ps, Fs, Is, Ls, Rs, zs, Bs, Vs, Hs, Us, Ws, Gs, Ks, qs, Js, Ys, Zs, Qs, $s, ec, tc, nc, rc, ic, ac, oc, sc, cc, lc, uc, dc, fc, pc, mc, hc, gc, _c, qc, Jc, Yc, Xc, Zc, z, Qc, $c, el, tl, nl, rl, Cl, wl, Tl, El, Dl, Ol, kl, Al, jl, Ml, Nl, Pl, Fl, Il, Ll, Rl, iu, au, ou, su, _e2, _a2, cu, Cu, wu, Tu, Eu, Du, Ou, ku, Au, V, ju, Mu, Bu, Vu, Hu, Uu, Wu, Gu, nd, rd, id, ad, od, sd, cd, ld, ud, dd, fd, H, Cd, wd, Td, Ed, Dd, U, Od, W, kd, G, K, Ad, q, jd, Md, Nd, Pd, Fd, Id, Ld, Rd, zd, Bd, Vd, Hd, Ud, Wd, Gd, Kd, qd, Jd, J, Yd, Xd, Zd, Qd, $d, ef, tf, nf, rf, af, of, sf, cf, lf, uf, df, ff, pf, mf, hf, gf, _f, vf, yf, bf, xf, Sf, Cf, wf, Tf, Ef, Df, Of, kf, Af, wp, Tp, Ep, Dp, Op, kp, Ap, jp, Mp, Np, Pp, X, em, tm, nm, Dm, Gm, Km, qm, Jm, Ym, Xm, Zm, ih, ah, oh, sh, ch, lh, uh, dh, fh, ph, mh, hh, gh, Lh, Rh, zh, Bh, Vh, Hh, Uh, Wh, Gh, Kh, qh, Jh, Yh, Xh, Zh, Qh, $h, eg, tg, ng, rg, ig, ag, og, sg, cg, lg, ug, dg, fg, pg, mg, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, jg, Mg, Ng, Pg, Fg, Ig, Lg, Rg, zg, Bg, Vg, Hg, Ug, Gg, Kg, qg, a_, o_, s_, p_, h_, g_, __, C_, w_, T_, E_, D_, O_, k_, A_, j_, M_, N_, F_, L_, H_, U_, W_, J_, Y_, X_, Z_, Q, $_, $, ev, tv, iv, fv, mv, Hv, characters, stateGroups, characterById, nativeEyes, baselineEyes, centers, avatarInstance;
   var init_pass_star = __esm({
     "assets/pass-star.mjs"() {
       import_meta = {};
@@ -18460,13 +18591,7 @@
         } catch (e3) {
         }
       })(import_meta.url);
-      e = (factory, cache) => () => {
-        if (!cache) {
-          cache = { exports: {} };
-          factory(cache.exports, cache);
-        }
-        return cache.exports;
-      };
+      e = (factory, cached) => () => (cached || (factory((cached = { exports: {} }).exports, cached), factory = null), cached.exports);
       O = { none: 0, equal: 1 / 2, full: 1 };
       de = (e2) => typeof e2 == `string`;
       fe = (e2) => typeof e2 == `function`;
@@ -19703,89 +19828,43 @@ Please compile your catalog first.
       fv = new Map(Z_.map((e2) => [e2, dv(e2)]));
       mv = lv(`bg/chrome`);
       Hv = ln((e2) => new Intl.NumberFormat(e2, { style: `unit`, unit: `megabyte`, maximumFractionDigits: 0 }));
-      avatarRecipes = [{ "key": "star", "id": "preview-star", "body": "referenceTomorrowStar", "size": 1.67, "depth": 0.56, "sidebarScale": 0.88, "template": { "width": 1254, "height": 1254, "contour": [[596, 150], [617, 150], [617, 151], [622, 151], [622, 152], [626, 152], [626, 153], [636, 155], [638, 157], [641, 157], [641, 158], [651, 162], [652, 164], [656, 165], [661, 170], [663, 170], [665, 173], [667, 173], [669, 176], [671, 176], [675, 181], [677, 181], [700, 204], [700, 206], [708, 213], [708, 215], [716, 223], [716, 225], [721, 229], [721, 231], [724, 233], [724, 235], [732, 243], [734, 248], [738, 251], [738, 253], [743, 258], [745, 263], [748, 265], [748, 267], [753, 272], [753, 274], [756, 276], [756, 278], [760, 282], [760, 284], [764, 288], [764, 290], [767, 292], [767, 294], [771, 298], [771, 300], [773, 301], [773, 303], [777, 307], [777, 309], [779, 310], [779, 312], [782, 314], [784, 319], [788, 323], [788, 325], [790, 326], [791, 330], [795, 334], [795, 336], [797, 337], [797, 339], [801, 343], [801, 345], [803, 346], [804, 350], [806, 351], [806, 353], [810, 357], [810, 359], [813, 361], [816, 368], [821, 373], [822, 377], [824, 378], [824, 380], [828, 384], [828, 386], [831, 388], [833, 393], [835, 394], [836, 398], [839, 400], [839, 402], [845, 408], [845, 410], [849, 413], [849, 415], [857, 423], [862, 425], [863, 427], [865, 427], [865, 428], [871, 430], [871, 431], [879, 432], [879, 433], [923, 433], [923, 432], [965, 432], [965, 431], [971, 431], [971, 432], [1011, 432], [1011, 433], [1029, 433], [1029, 434], [1059, 436], [1059, 437], [1065, 437], [1065, 438], [1071, 438], [1071, 439], [1081, 440], [1081, 441], [1086, 441], [1086, 442], [1101, 445], [1101, 446], [1107, 447], [1107, 448], [1113, 449], [1115, 451], [1118, 451], [1120, 453], [1123, 453], [1123, 454], [1133, 458], [1134, 460], [1138, 461], [1142, 465], [1144, 465], [1145, 467], [1147, 467], [1165, 485], [1165, 487], [1169, 491], [1169, 493], [1170, 493], [1173, 501], [1174, 501], [1176, 511], [1177, 511], [1177, 516], [1178, 516], [1178, 538], [1177, 538], [1177, 543], [1176, 543], [1176, 547], [1175, 547], [1174, 554], [1172, 556], [1172, 559], [1171, 559], [1171, 561], [1170, 561], [1170, 563], [1169, 563], [1163, 577], [1159, 581], [1159, 583], [1157, 584], [1157, 586], [1153, 590], [1153, 592], [1150, 594], [1150, 596], [1144, 602], [1144, 604], [1140, 607], [1140, 609], [1135, 613], [1135, 615], [1130, 619], [1130, 621], [1109, 642], [1109, 644], [1020, 733], [1018, 733], [1015, 736], [1015, 738], [1005, 747], [1005, 749], [997, 757], [997, 759], [994, 762], [994, 765], [992, 767], [992, 770], [991, 770], [991, 774], [990, 774], [991, 794], [992, 794], [993, 800], [994, 800], [994, 803], [997, 807], [997, 810], [998, 810], [1e3, 816], [1001, 816], [1001, 819], [1002, 819], [1002, 821], [1003, 821], [1006, 829], [1007, 829], [1007, 832], [1008, 832], [1010, 838], [1011, 838], [1011, 841], [1014, 845], [1014, 848], [1015, 848], [1017, 854], [1018, 854], [1021, 865], [1022, 865], [1024, 871], [1025, 871], [1025, 874], [1026, 874], [1027, 879], [1028, 879], [1029, 885], [1031, 887], [1035, 902], [1036, 902], [1037, 908], [1038, 908], [1038, 911], [1039, 911], [1040, 917], [1041, 917], [1041, 921], [1042, 921], [1042, 925], [1043, 925], [1043, 928], [1044, 928], [1046, 940], [1047, 940], [1047, 945], [1048, 945], [1048, 949], [1049, 949], [1049, 954], [1050, 954], [1051, 967], [1052, 967], [1052, 976], [1053, 976], [1053, 1013], [1052, 1013], [1052, 1019], [1051, 1019], [1049, 1032], [1048, 1032], [1047, 1038], [1046, 1038], [1041, 1050], [1039, 1051], [1039, 1053], [1035, 1057], [1035, 1059], [1022, 1072], [1020, 1072], [1018, 1075], [1011, 1078], [1010, 1080], [1008, 1080], [1008, 1081], [1e3, 1084], [1e3, 1085], [997, 1085], [993, 1088], [986, 1089], [986, 1090], [979, 1091], [979, 1092], [975, 1092], [975, 1093], [958, 1095], [958, 1096], [948, 1096], [948, 1097], [902, 1096], [902, 1095], [894, 1095], [894, 1094], [887, 1094], [887, 1093], [869, 1091], [869, 1090], [860, 1089], [860, 1088], [845, 1085], [845, 1084], [837, 1083], [837, 1082], [831, 1081], [831, 1080], [824, 1079], [824, 1078], [809, 1074], [809, 1073], [806, 1073], [806, 1072], [803, 1072], [801, 1070], [792, 1068], [790, 1066], [787, 1066], [787, 1065], [782, 1064], [782, 1063], [776, 1062], [776, 1061], [771, 1060], [769, 1058], [766, 1058], [764, 1056], [758, 1055], [758, 1054], [752, 1052], [752, 1051], [744, 1049], [740, 1046], [737, 1046], [735, 1044], [727, 1042], [727, 1041], [721, 1039], [721, 1038], [713, 1036], [709, 1033], [703, 1032], [701, 1030], [696, 1029], [696, 1028], [690, 1027], [688, 1025], [684, 1025], [684, 1024], [681, 1024], [681, 1023], [672, 1022], [672, 1021], [655, 1020], [655, 1021], [648, 1021], [648, 1022], [642, 1023], [642, 1024], [636, 1025], [636, 1026], [634, 1026], [634, 1027], [620, 1033], [619, 1035], [615, 1036], [614, 1038], [610, 1039], [609, 1041], [602, 1044], [601, 1046], [594, 1049], [590, 1053], [586, 1054], [585, 1056], [583, 1056], [579, 1060], [577, 1060], [576, 1062], [572, 1063], [568, 1067], [566, 1067], [562, 1071], [560, 1071], [559, 1073], [555, 1074], [554, 1076], [547, 1079], [546, 1081], [542, 1082], [538, 1086], [531, 1089], [530, 1091], [528, 1091], [525, 1094], [521, 1095], [520, 1097], [516, 1098], [513, 1101], [509, 1102], [508, 1104], [498, 1108], [497, 1110], [495, 1110], [495, 1111], [493, 1111], [493, 1112], [489, 1113], [489, 1114], [487, 1114], [487, 1115], [485, 1115], [485, 1116], [471, 1122], [471, 1123], [469, 1123], [469, 1124], [466, 1124], [462, 1127], [459, 1127], [457, 1129], [454, 1129], [452, 1131], [449, 1131], [447, 1133], [441, 1134], [441, 1135], [435, 1136], [435, 1137], [431, 1137], [431, 1138], [423, 1139], [423, 1140], [418, 1140], [418, 1141], [412, 1141], [412, 1142], [390, 1143], [390, 1142], [381, 1142], [381, 1141], [376, 1141], [376, 1140], [366, 1138], [366, 1137], [354, 1132], [353, 1130], [351, 1130], [349, 1127], [347, 1127], [334, 1114], [334, 1112], [331, 1110], [331, 1108], [327, 1104], [327, 1102], [325, 1101], [325, 1099], [324, 1099], [318, 1085], [317, 1085], [317, 1082], [315, 1080], [311, 1065], [310, 1065], [310, 1062], [309, 1062], [309, 1058], [308, 1058], [308, 1055], [307, 1055], [306, 1046], [305, 1046], [305, 1041], [304, 1041], [304, 1036], [303, 1036], [303, 1031], [302, 1031], [302, 1025], [301, 1025], [301, 1019], [300, 1019], [300, 1010], [299, 1010], [299, 1001], [298, 1001], [297, 977], [296, 977], [296, 957], [295, 957], [294, 900], [293, 900], [292, 888], [291, 888], [291, 885], [290, 885], [286, 875], [283, 873], [283, 871], [274, 862], [272, 862], [265, 855], [263, 855], [259, 851], [257, 851], [255, 848], [253, 848], [252, 846], [250, 846], [246, 842], [244, 842], [242, 839], [235, 836], [231, 832], [229, 832], [228, 830], [226, 830], [222, 826], [220, 826], [218, 823], [216, 823], [215, 821], [213, 821], [209, 817], [207, 817], [205, 814], [203, 814], [199, 810], [197, 810], [191, 804], [189, 804], [185, 800], [183, 800], [181, 797], [179, 797], [173, 791], [171, 791], [169, 788], [164, 786], [160, 781], [158, 781], [151, 774], [149, 774], [146, 770], [144, 770], [138, 763], [136, 763], [128, 754], [126, 754], [115, 743], [115, 741], [110, 737], [110, 735], [106, 732], [106, 730], [100, 724], [100, 722], [98, 721], [97, 717], [95, 716], [95, 714], [94, 714], [92, 708], [91, 708], [91, 705], [90, 705], [88, 697], [87, 697], [86, 688], [85, 688], [85, 669], [86, 669], [86, 664], [87, 664], [89, 654], [90, 654], [94, 644], [96, 643], [97, 639], [102, 634], [102, 632], [106, 629], [106, 627], [123, 610], [125, 610], [129, 605], [131, 605], [134, 601], [136, 601], [138, 598], [140, 598], [142, 595], [147, 593], [149, 590], [154, 588], [158, 584], [160, 584], [161, 582], [165, 581], [166, 579], [170, 578], [171, 576], [175, 575], [176, 573], [182, 571], [183, 569], [189, 567], [190, 565], [192, 565], [192, 564], [194, 564], [194, 563], [196, 563], [196, 562], [210, 556], [211, 554], [213, 554], [215, 552], [218, 552], [219, 550], [224, 549], [224, 548], [226, 548], [226, 547], [228, 547], [228, 546], [242, 540], [242, 539], [244, 539], [244, 538], [247, 538], [247, 537], [257, 533], [257, 532], [260, 532], [264, 529], [267, 529], [267, 528], [271, 527], [271, 526], [274, 526], [278, 523], [281, 523], [285, 520], [288, 520], [288, 519], [294, 517], [294, 516], [300, 515], [300, 514], [305, 513], [309, 510], [312, 510], [314, 508], [322, 506], [322, 505], [324, 505], [328, 502], [331, 502], [333, 500], [336, 500], [340, 497], [348, 495], [348, 494], [352, 493], [353, 491], [355, 491], [355, 490], [359, 489], [360, 487], [362, 487], [364, 484], [366, 484], [375, 475], [375, 473], [378, 471], [380, 466], [382, 465], [382, 463], [383, 463], [385, 457], [386, 457], [386, 454], [387, 454], [389, 448], [390, 448], [390, 445], [393, 441], [393, 438], [395, 436], [395, 433], [396, 433], [397, 428], [399, 426], [399, 423], [401, 421], [401, 418], [403, 416], [405, 408], [407, 406], [407, 403], [410, 399], [410, 396], [412, 394], [414, 386], [417, 382], [418, 376], [421, 372], [423, 364], [424, 364], [424, 362], [426, 360], [426, 357], [427, 357], [429, 351], [430, 351], [432, 343], [435, 339], [435, 336], [436, 336], [438, 330], [439, 330], [439, 327], [440, 327], [443, 319], [444, 319], [444, 316], [445, 316], [445, 314], [446, 314], [446, 312], [447, 312], [453, 298], [454, 298], [454, 295], [456, 294], [457, 290], [458, 290], [458, 288], [459, 288], [459, 286], [460, 286], [466, 272], [467, 272], [467, 270], [469, 269], [469, 267], [470, 267], [471, 263], [473, 262], [475, 256], [477, 255], [478, 251], [480, 250], [482, 244], [486, 240], [486, 238], [490, 234], [490, 232], [492, 231], [492, 229], [496, 225], [496, 223], [499, 221], [501, 216], [504, 214], [504, 212], [509, 208], [509, 206], [514, 202], [514, 200], [532, 182], [534, 182], [538, 177], [540, 177], [546, 171], [548, 171], [552, 167], [556, 166], [557, 164], [559, 164], [559, 163], [561, 163], [561, 162], [571, 158], [571, 157], [574, 157], [574, 156], [582, 154], [582, 153], [586, 153], [586, 152], [596, 151]], "eyes": [{ "center": [602.8663965452897, 667.7174388228394], "covariance": [902.5535634559013, 420.17347665884955, 2665.9376459860628], "bounds": [544, 566, 663, 769] }, { "center": [808.6748834858779, 637.3995170980965], "covariance": [860.74173594156, 426.62626784198875, 2546.8106258547396], "bounds": [751, 538, 867, 737] }], "contourTolerancePixels": 0.8 }, "ink": "#ffffff", "eye": "#121212" }];
-      avatarFrontRest = { ...Fa, rotation: [{ ...Fa.rotation[0], v: [0, 0, 0] }] };
-      avatarDesigns = new Map(avatarRecipes.map((recipe) => [recipe.body, recipe]));
-      starBody = avatarRecipes.find((recipe) => recipe.key === "star")?.body;
-      {
-        let squareRoot = function([xx, xy, yy]) {
-          const root = Math.sqrt(Math.max(1e-16, xx * yy - xy * xy));
-          const div = Math.sqrt(xx + yy + 2 * root);
-          return [(xx + root) / div, xy / div, xy / div, (yy + root) / div];
-        };
-        const calibratedFaces = /* @__PURE__ */ new Map();
-        const nativeGeometry = Fo;
-        const neutralEyes = Si.neutral.map((eye) => {
-          const { w, h, cx, cy } = Wi(eye);
-          return { ...Gi(w, h, cx, cy), oval: [w / 2, h / 2], ovalMix: 1, fillRing: null };
-        });
-        const neutralSignature = Si.neutral.map((eye) => JSON.stringify(eye.pts));
-        const neutralGeometry = nativeGeometry("cloud", neutralEyes.map(Di));
-        const centroid = (points) => ({
-          x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
-          y: points.reduce((sum, p) => sum + p.y, 0) / points.length
-        });
-        const covariance = (points) => {
-          const { x, y } = centroid(points);
-          return [
-            points.reduce((sum, p) => sum + (p.x - x) ** 2, 0) / points.length,
-            points.reduce((sum, p) => sum + (p.x - x) * (p.y - y), 0) / points.length,
-            points.reduce((sum, p) => sum + (p.y - y) ** 2, 0) / points.length
-          ];
-        };
-        const neutralFrames = neutralGeometry.loops.map((loop) => {
-          const [a, b, c, d] = squareRoot(covariance(loop));
-          const det = a * d - b * c;
-          return { center: centroid(loop), inverse: [d / det, -b / det, -c / det, a / det] };
-        });
-        for (const { body, template, depth, size, sidebarScale } of avatarRecipes) {
-          const { width, height, contour, eyes } = template;
-          const path = "M " + contour.map((point) => point.join(" ")).join(" L ") + " Z";
-          oi.push(body);
-          _n.add(body);
-          Js[body] = () => Us(path, 0.2, L - width / 2, L - height / 2);
-          hc[body] = () => Dc(body === starBody ? size * sidebarScale * 1.02 : size, Ac(Zs(body, 2)), depth);
-          wl[body] = { kind: "loft", depth };
-          Po[body] = { width: 0.2, height: 0.4, gap: 0.42, shiftY: 0 };
-          const fit = Gs(zs(Js[body]()));
-          const scale = 0.2 * fit.k / L;
-          calibratedFaces.set(body, eyes.map((eye, index) => {
-            const [x, y] = eye.center, [xx, xy, yy] = eye.covariance;
-            const [a, b, c, d] = squareRoot([2 * xx * scale * scale, -2 * xy * scale * scale, 2 * yy * scale * scale]);
-            const [e2, f, g, h] = neutralFrames[index].inverse;
-            return {
-              x: (x - width / 2) * scale + fit.dx * fit.k / L,
-              y: -(y - height / 2) * scale - fit.dy * fit.k / L,
-              origin: neutralFrames[index].center,
-              matrix: [a * e2 + b * g, a * f + b * h, c * e2 + d * g, c * f + d * h]
-            };
-          }));
-        }
-        Fo = function(body, frameEyes) {
-          const calibration = calibratedFaces.get(body);
-          if (!calibration) return nativeGeometry(body, frameEyes);
-          const eyes = frameEyes.map((eye, index) => JSON.stringify(eye.pts) === neutralSignature[index] ? { ...eye, oval: neutralEyes[index].oval, ovalMix: 1, fillRing: null } : eye);
-          const live = nativeGeometry("cloud", eyes);
-          const dy = Math.sin(live.shiftY) - Math.sin(neutralGeometry.shiftY);
-          return { shiftY: 0, loops: live.loops.map((loop, index) => {
-            const seat = calibration[index], [a, b, c, d] = seat.matrix;
-            return loop.map((p) => {
-              const x = p.x - seat.origin.x, y = p.y - seat.origin.y - dy;
-              return { x: seat.x + a * x + b * y, y: seat.y + c * x + d * y };
-            });
-          }) };
-        };
-        const originalPlan = i_;
-        i_ = function(frame, appearance, size, id2, options) {
-          const design = avatarDesigns.get(frame.bodies?.[0]?.body);
-          if (!design) return originalPlan(frame, appearance, size, id2, options);
-          const solidEyes = { ...appearance, cutout: false, spotPaint: "#121212" };
-          const next = design.body !== starBody && id2 === "sand-agent-mark-source-" + design.id ? { ...frame, zoom: frame.zoom * design.sidebarScale } : frame;
-          return originalPlan(next, solidEyes, size, id2, options);
-        };
+      characters = [{ "id": "droplet", "name": "\u6C34\u6EF4", "center": [540, 542], "size": 1.5, "depth": 0.3, "bevel": 0.18, "path": "M 754 168 C 811 168 766 252 755 310 C 740 383 775 445 801 517 C 834 599 841 680 811 752 C 766 862 665 918 545 917 C 420 916 326 858 279 758 C 233 664 247 581 279 505 C 314 423 369 360 442 318 C 542 260 663 244 733 180 C 742 173 748 169 754 168 Z", "eyes": [{ "cx": 506, "cy": 687, "rx": 41, "ry": 67, "angle": -15 }, { "cx": 646, "cy": 647, "rx": 41, "ry": 67, "angle": -15 }] }, { "id": "star", "name": "\u661F\u661F", "center": [630, 646], "size": 1.67, "depth": 0.28, "bevel": 0.18, "path": "M 613 148 C 518 143 449 279 390 441 C 378 475 362 488 326 502 C 215 546 81 609 80 676 C 78 731 197 799 265 860 C 289 882 292 900 292 938 C 294 1028 293 1124 363 1143 C 430 1161 557 1054 624 1028 C 648 1017 661 1018 690 1029 C 788 1064 917 1115 1001 1093 C 1105 1064 1037 917 999 817 C 988 789 988 776 1004 757 C 1073 681 1200 583 1179 512 C 1160 445 1077 434 965 432 C 919 432 877 438 851 416 C 783 337 702 152 613 148 Z", "eyes": [{ "cx": 603, "cy": 668, "rx": 56, "ry": 103, "angle": -11 }, { "cx": 809, "cy": 638, "rx": 55, "ry": 101, "angle": -12 }] }, { "id": "ghost", "name": "\u5E7D\u7075", "center": [640, 656], "size": 1.5, "depth": 0.32, "bevel": 0.2, "path": "M 640 201 C 479 199 359 289 295 423 C 246 526 254 639 230 724 C 207 801 154 852 142 912 C 119 1003 178 1069 256 1067 C 325 1065 387 1019 447 1022 C 515 1025 562 1112 638 1112 C 722 1112 774 1023 846 1021 C 910 1016 964 1059 1035 1041 C 1115 1023 1155 968 1130 902 C 1112 850 1060 795 1043 730 C 1027 666 1036 564 1008 474 C 964 322 822 202 640 201 Z", "eyes": [{ "cx": 627, "cy": 565, "rx": 55, "ry": 98, "angle": -12 }, { "cx": 817, "cy": 516, "rx": 52, "ry": 96, "angle": -12 }] }, { "id": "cat", "name": "\u732B\u54AA", "center": [630, 654], "size": 1.5, "depth": 0.3, "bevel": 0.18, "path": "M 136 612 C 115 493 127 361 169 254 C 194 189 216 178 253 201 C 337 248 403 323 459 382 C 579 345 703 337 820 367 C 884 290 953 213 1008 186 C 1054 161 1081 224 1102 305 C 1128 406 1135 498 1126 574 C 1165 635 1192 718 1187 794 C 1180 931 1082 1035 941 1082 C 796 1132 614 1132 449 1118 C 287 1106 158 1052 101 952 C 54 869 69 770 92 709 C 105 673 121 637 136 612 Z", "eyes": [{ "cx": 646, "cy": 703, "rx": 65, "ry": 119, "angle": -14 }, { "cx": 888, "cy": 666, "rx": 65, "ry": 119, "angle": -14 }] }];
+      stateGroups = [{ "label": "Lifecycle", "states": ["idle", "listening", "thinking", "streaming", "searching", "reading", "working", "coding", "running", "computing", "controlling", "waiting", "blocked", "finished", "failed", "sleeping", "waking"], "items": [{ "id": "idle", "name": "\u5F85\u673A" }, { "id": "listening", "name": "\u503E\u542C" }, { "id": "thinking", "name": "\u601D\u8003" }, { "id": "streaming", "name": "\u6D41\u5F0F\u8F93\u51FA" }, { "id": "searching", "name": "\u641C\u7D22" }, { "id": "reading", "name": "\u9605\u8BFB" }, { "id": "working", "name": "\u5DE5\u4F5C" }, { "id": "coding", "name": "\u7F16\u7A0B" }, { "id": "running", "name": "\u8FD0\u884C" }, { "id": "computing", "name": "\u8BA1\u7B97" }, { "id": "controlling", "name": "\u63A7\u5236" }, { "id": "waiting", "name": "\u7B49\u5F85" }, { "id": "blocked", "name": "\u53D7\u963B" }, { "id": "finished", "name": "\u5B8C\u6210" }, { "id": "failed", "name": "\u5931\u8D25" }, { "id": "sleeping", "name": "\u7761\u7720" }, { "id": "waking", "name": "\u5524\u9192" }] }, { "label": "Reactions", "states": ["happy", "excited", "laughing", "proud", "curious", "playful", "shy", "surprised", "suspicious", "angry", "confused", "sad", "drowsy", "bored", "scared", "celebrate", "approving"], "items": [{ "id": "happy", "name": "\u5F00\u5FC3" }, { "id": "excited", "name": "\u5174\u594B" }, { "id": "laughing", "name": "\u5927\u7B11" }, { "id": "proud", "name": "\u81EA\u8C6A" }, { "id": "curious", "name": "\u597D\u5947" }, { "id": "playful", "name": "\u8C03\u76AE" }, { "id": "shy", "name": "\u5BB3\u7F9E" }, { "id": "surprised", "name": "\u60CA\u8BB6" }, { "id": "suspicious", "name": "\u6000\u7591" }, { "id": "angry", "name": "\u751F\u6C14" }, { "id": "confused", "name": "\u56F0\u60D1" }, { "id": "sad", "name": "\u96BE\u8FC7" }, { "id": "drowsy", "name": "\u56F0\u5026" }, { "id": "bored", "name": "\u65E0\u804A" }, { "id": "scared", "name": "\u5BB3\u6015" }, { "id": "celebrate", "name": "\u5E86\u795D" }, { "id": "approving", "name": "\u8BA4\u53EF" }] }, { "label": "Morphs", "states": ["orbit", "radar", "progress", "spawning", "loading", "dictating", "sending", "receiving", "uploading", "writing", "alerting", "bouncing", "powering-down"], "items": [{ "id": "orbit", "name": "\u73AF\u7ED5" }, { "id": "radar", "name": "\u96F7\u8FBE" }, { "id": "progress", "name": "\u8FDB\u5EA6" }, { "id": "spawning", "name": "\u751F\u6210" }, { "id": "loading", "name": "\u52A0\u8F7D" }, { "id": "dictating", "name": "\u542C\u5199" }, { "id": "sending", "name": "\u53D1\u9001" }, { "id": "receiving", "name": "\u63A5\u6536" }, { "id": "uploading", "name": "\u4E0A\u4F20" }, { "id": "writing", "name": "\u4E66\u5199" }, { "id": "alerting", "name": "\u63D0\u9192" }, { "id": "bouncing", "name": "\u5F39\u8DF3" }, { "id": "powering-down", "name": "\u5173\u673A" }] }, { "label": "Product", "states": ["humming", "notifying", "dragging"], "items": [{ "id": "humming", "name": "\u8F7B\u54FC" }, { "id": "notifying", "name": "\u901A\u77E5" }, { "id": "dragging", "name": "\u62D6\u62FD" }] }, { "label": "Brand", "states": ["logo", "showcase", "turntable"], "items": [{ "id": "logo", "name": "\u6807\u5FD7" }, { "id": "showcase", "name": "\u5C55\u793A" }, { "id": "turntable", "name": "\u8F6C\u53F0" }] }];
+      characterById = new Map(characters.map((c) => [c.id, c]));
+      for (const c of characters) {
+        oi.push(c.id);
+        Js[c.id] = () => Us(c.path, 0.2, L - c.center[0], L - c.center[1]);
+        hc[c.id] = () => Tc(c.size, Ac(Zs(c.id)), c.depth, c.bevel);
+        wl[c.id] = { kind: "extrusion", halfDepth: c.depth, bevel: c.bevel };
+        Po[c.id] = { width: 0.2, height: 0.4, gap: 0.42, shiftY: 0 };
       }
-      characters = [{ id: "star", name: "\u661F\u661F", body: "referenceTomorrowStar" }];
-      stateGroups = [];
+      nativeEyes = Fo;
+      baselineEyes = nativeEyes("cloud", Si.neutral.map(Di));
+      centers = (points) => ({ x: points.reduce((s, p) => s + p.x, 0) / points.length, y: points.reduce((s, p) => s + p.y, 0) / points.length });
+      Fo = function(body, frameEyes) {
+        const c = characterById.get(body);
+        if (!c) return nativeEyes(body, frameEyes);
+        const norm = Gs(zs(Js[body]())), live = nativeEyes("cloud", frameEyes);
+        return { shiftY: 0, loops: c.eyes.map((eye, index) => {
+          const base = baselineEyes.loops[index], animated = live.loops[index], mid = centers(base);
+          const w = (Math.max(...base.map((p) => p.x)) - Math.min(...base.map((p) => p.x))) / 2;
+          const h = (Math.max(...base.map((p) => p.y)) - Math.min(...base.map((p) => p.y))) / 2;
+          const rx = eye.rx * 0.2 * norm.k / L, ry = eye.ry * 0.2 * norm.k / L;
+          const tx = ((eye.cx - c.center[0]) * 0.2 + norm.dx) * norm.k / L;
+          const ty = -(((eye.cy - c.center[1]) * 0.2 + norm.dy) * norm.k) / L;
+          const angle = -eye.angle * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+          const animatedCenter = centers(animated);
+          const sx = (Math.max(...animated.map((p) => p.x)) - Math.min(...animated.map((p) => p.x))) / (2 * w);
+          const sy = (Math.max(...animated.map((p) => p.y)) - Math.min(...animated.map((p) => p.y))) / (2 * h);
+          return Array.from({ length: 64 }, (_, i) => {
+            const phase = i / 64 * Math.PI * 2;
+            const x = Math.cos(phase) * rx * sx + (animatedCenter.x - mid.x) * rx / w;
+            const y = Math.sin(phase) * ry * sy + (animatedCenter.y - mid.y) * ry / h + (live.shiftY - baselineEyes.shiftY);
+            return { x: tx + x * cos - y * sin, y: ty + x * sin + y * cos };
+          });
+        }) };
+      };
+      avatarInstance = 0;
     }
   });
 

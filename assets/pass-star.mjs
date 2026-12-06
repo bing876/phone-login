@@ -117,7 +117,7 @@ export function mountAvatar(host, options = {}) {
     size,
     fill: 0.6,
     appearance: m_(color, eyeColor),
-    isPlaying: true,
+    isPlaying: false,
     isFollowingPointer: Boolean(followPointer),
   });
   const detach = controller.attach({ host, canvas });

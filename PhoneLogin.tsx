@@ -14,7 +14,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import "./PhoneLogin.css";
-import wordmarkUrl from "./assets/pass-wordmark-a-blue-violet.png";
+import wordmarkUrl from "./assets/pass-wordmark.png";
 import mascotStarUrl from "./assets/mascot-star.png";
 import mascotGhostUrl from "./assets/mascot-ghost.png";
 import mascotCatUrl from "./assets/mascot-cat.png";
@@ -157,7 +157,7 @@ export function PhoneLogin({
     void import("./assets/pass-star.mjs").then(({ mountAvatar }) => {
       if (cancelled) return;
       starInstance.current = mountAvatar(host, {
-        body: "star", color: "#2b2b30", eyeColor: "#ffffff",
+        body: "star", color: "#FFFFFF", eyeColor: "#121212",
         size: 93, state: "idle", followPointer: false,
       });
     });

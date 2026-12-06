@@ -14,7 +14,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import "./PhoneLogin.css";
-import wordmarkUrl from "./assets/pass-wordmark.png";
+import wordmarkUrl from "./assets/pass-wordmark-a-blue-violet.png";
 import mascotStarUrl from "./assets/mascot-star.png";
 import mascotGhostUrl from "./assets/mascot-ghost.png";
 import mascotCatUrl from "./assets/mascot-cat.png";
@@ -27,10 +27,8 @@ import slideReportUrl from "./assets/slide-report.png";
 export interface PhoneLoginProps {
   /** 发送验证码：返回 ok 或错误信息。手机号为 11 位（已去掉 +86/空格/横线）。 */
   sendCode: (phone: string) => Promise<{ ok: true } | { ok: false; error: string }>;
-  /** 校验验证码：返回 ok（进入填写名字引导页）或错误信息。 */
+  /** 校验验证码：返回 ok（直接进入主应用）或错误信息。 */
   verifyCode: (input: { phone: string; code: string }) => Promise<{ ok: true } | { ok: false; error: string }>;
-  /** 保存引导页填写的名字：返回 ok（跳转 redirectTo）或错误信息。不传则引导页只做展示、保存按钮直接跳过。 */
-  saveName?: (name: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   /** 登录成功后的跳转地址,默认 "/" */
   redirectTo?: string;
   /** 展示"演示验证码"提示（设计稿里的 123456 预览模式）。生产环境不传。 */
@@ -75,12 +73,11 @@ function normalizePhone(raw: string): string {
   return raw.normalize("NFKC").replace(/[\s()-]/g, "").replace(/^\+86/, "");
 }
 
-type Step = "phone" | "code" | "name";
+type Step = "phone" | "code";
 
 export function PhoneLogin({
   sendCode,
   verifyCode,
-  saveName,
   redirectTo = "/",
   demoCode,
   resendSeconds = 60,
@@ -99,13 +96,10 @@ export function PhoneLogin({
   const [digits, setDigits] = useState<string[]>(() => Array(CODE_LENGTH).fill(""));
   const [phoneError, setPhoneError] = useState("");
   const [codeError, setCodeError] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [nameError, setNameError] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [remaining, setRemaining] = useState(0);
   const phoneRef = useRef<HTMLInputElement>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
   const codeRefs = useRef<(HTMLInputElement | null)[]>([]);
   const codeBoxRef = useRef<HTMLDivElement>(null);
   const avatarRef = useRef<HTMLSpanElement>(null);
@@ -163,7 +157,7 @@ export function PhoneLogin({
     void import("./assets/pass-star.mjs").then(({ mountAvatar }) => {
       if (cancelled) return;
       starInstance.current = mountAvatar(host, {
-        body: "star", color: "#FFFFFF", eyeColor: "#121212",
+        body: "star", color: "#2b2b30", eyeColor: "#ffffff",
         size: 93, state: "idle", followPointer: false,
       });
     });
@@ -258,10 +252,8 @@ export function PhoneLogin({
       triggerInvalid(result.error, 0);
       return;
     }
-    // 验证码通过 → 进入填写名字引导页(最后一步保存后才跳主应用)
-    setNameError("");
-    setStep("name");
-    requestAnimationFrame(() => nameRef.current?.focus());
+    // 验证码通过 → 直接进入主应用(工作台)
+    window.location.assign(redirectTo);
   }
 
   async function submitCode(event: FormEvent) {
@@ -273,25 +265,6 @@ export function PhoneLogin({
       return;
     }
     await verifyAndAdvance(code);
-  }
-
-  /** 引导页:保存名字后进入主应用。名字可留空(跳过),非空时限制长度。 */
-  async function submitName(event: FormEvent) {
-    event.preventDefault();
-    const name = displayName.trim();
-    if (name.length > 24) {
-      setNameError("名字请控制在 24 个字以内。");
-      return;
-    }
-    setBusy(true);
-    if (saveName && name) {
-      const result = await saveName(name);
-      setBusy(false);
-      if (!result.ok) { setNameError(result.error); return; }
-    } else {
-      setBusy(false);
-    }
-    window.location.assign(redirectTo);
   }
 
   /** 错误态:格子集体变红 + 抖动(先移除属性再强制 reflow,保证连续出错也能重播动画)。 */
@@ -440,28 +413,6 @@ export function PhoneLogin({
               </section>
             )}
 
-            {step === "name" && (
-              <section className="pl-onboard">
-                <form className="pl-onboard-form" onSubmit={(e) => void submitName(e)} noValidate>
-                  <label className="pl-field pl-onboard-field">
-                    <span className="pl-sr-only">你的名字</span>
-                    <input
-                      ref={nameRef} type="text" autoComplete="nickname" maxLength={24}
-                      placeholder="请输入你的名字" value={displayName}
-                      aria-invalid={Boolean(nameError)} aria-describedby="pl-name-error"
-                      onChange={(e) => { setDisplayName(e.target.value); setNameError(""); }}
-                    />
-                  </label>
-                  <p className="pl-error" id="pl-name-error" role="alert">{nameError}</p>
-                  <button className="pl-primary" type="submit" disabled={busy}>
-                    {busy ? "保存中…" : "进入 Tomorrow"}
-                  </button>
-                  <button className="pl-text pl-onboard-skip" type="button" onClick={() => { setDisplayName(""); setNameError(""); window.location.assign(redirectTo); }}>
-                    暂时跳过
-                  </button>
-                </form>
-              </section>
-            )}
           </div>
         </div>
       </div>

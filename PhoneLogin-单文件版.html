@@ -182,14 +182,7 @@
   height: 1.49em;
   translate: -50% -50%;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .phone-login__avatar:not([data-following]) .phone-login__star-renderer { animation: pl-star-idle 4.8s ease-in-out infinite; }
-}
-@keyframes pl-star-idle {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  26% { transform: translateY(-3px) rotate(-5deg); }
-  72% { transform: translateY(1px) rotate(4deg); }
-}
+/* 星星不做自动漂浮动画,只保留引擎的鼠标跟随(gaze) */
 .phone-login__heading-second { display: block; }
 .phone-login__heading-slide {
   display: flex;
@@ -18415,7 +18408,7 @@
       size,
       fill: 0.6,
       appearance: m_(color, eyeColor),
-      isPlaying: true,
+      isPlaying: false,
       isFollowingPointer: Boolean(followPointer)
     });
     const detach = controller.attach({ host, canvas });

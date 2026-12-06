@@ -1,15 +1,16 @@
-/* Phone sign-in — 浅色版(手机号 + 验证码两步均为白底)。
+/* Phone sign-in — ported from the Tomorrow Windows login preview (国内版,手机号登录).
    Scoped under .phone-login / .pl- so it cannot leak into the app's Tailwind theme.
-   验证码通过后直接进入主应用;星星静止仅跟随鼠标。 */
+   设计重构:3 档灰阶 token + 4px 间距节奏 + 清晰字号层级;保留无边框居中布局与全部动画。 */
 .phone-login {
-  --pl-bg: #ffffff;
-  --pl-ink: #080808;       /* 主:标题、数字、按钮 */
-  --pl-ink-2: #65676b;     /* 次:步骤标题、说明、可操作文字 */
-  --pl-ink-3: #8a8d91;     /* 弱:占位、协议、禁用 */
-  --pl-blue: #0866ff;
-  --pl-blue-hover: #0759db;
-  --pl-field: #f0f2f5;
-  --pl-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+  /* 单一中性色板:3 档文字灰 + 1 个强调蓝。去掉原先散落的 6 种杂灰。 */
+  --pl-bg: #121212;
+  --pl-ink: #f7f7f7;      /* 主:标题、数字、按钮 */
+  --pl-ink-2: #bcbcb9;    /* 次:步骤标题、说明、可操作文字 */
+  --pl-ink-3: #8e8f8b;    /* 弱:占位、协议、禁用 */
+  --pl-blue: #2361bd;
+  --pl-blue-hover: #2a68c8;
+  /* 常规登录页系统字体栈:英文 Segoe UI、中文微软雅黑,带 macOS/iOS 兜底 */
+  --pl-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -19,9 +20,8 @@
   overflow: auto;
   background: var(--pl-bg);
   color: var(--pl-ink);
-  color-scheme: light;
+  color-scheme: dark;
   font: 14px/1.45 var(--pl-font);
-  -webkit-font-smoothing: antialiased;
 }
 
 .phone-login__card {
@@ -32,8 +32,10 @@
   height: min(750px, 100dvh);
   min-height: 560px;
   overflow: hidden;
+  border: 2px solid color-mix(in srgb, #fff 12%, #0e0e0e);
   border-radius: 16px;
   background: var(--pl-bg);
+  box-shadow: 0 0 40px rgba(255, 255, 255, .12);
 }
 
 /* ---- 窗口控制(桌面端,接 Electron IPC 后显示) ---- */
@@ -43,7 +45,7 @@
   top: 0;
   right: 0;
   display: flex;
-  color: #65676b;
+  color: #d5d5d5;
 }
 .pl-window-controls button {
   display: grid;
@@ -56,13 +58,13 @@
   color: inherit;
   font: 10px/1 "Segoe MDL2 Assets", "Segoe Fluent Icons";
 }
-.pl-window-controls button:is(:hover, :focus-visible) { background: #f0f2f5; color: #080808; }
+.pl-window-controls button:is(:hover, :focus-visible) { background: #292929; color: #fff; }
 .pl-window-controls button:focus-visible { outline: 1px solid currentColor; outline-offset: -3px; }
-.pl-window-controls button:active { background: #e4e6eb; }
-.pl-window-controls .pl-window-close:is(:hover, :focus-visible) { background: #e81123; color: #fff; }
-.pl-window-controls .pl-window-close:active { background: #b50d1b; color: #fff; }
+.pl-window-controls button:active { background: #343434; }
+.pl-window-controls .pl-window-close:is(:hover, :focus-visible) { background: #e81123; }
+.pl-window-controls .pl-window-close:active { background: #b50d1b; }
 
-/* ---- 背景漂浮装饰:点阵遮罩(白底上淡灰) ---- */
+/* ---- 背景漂浮装饰:设计稿原图 + 点阵遮罩 ---- */
 .phone-login__field {
   position: absolute;
   inset: 0;
@@ -75,7 +77,6 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: .16;
   mask-image: radial-gradient(circle at center, #000 0 1.25px, transparent 1.8px);
   mask-size: 9px 9px;
   -webkit-mask-image: radial-gradient(circle at center, #000 0 1.25px, transparent 1.8px);
@@ -96,10 +97,12 @@
 .pl-hero-violet { --x:79%; --y:25%; --turn:13deg; --twist:27deg; --dx:-46px; --dy:-31px; --cycle:24s; --phase:-7s; --size:255px; --ink:.64; }
 .pl-hero-blue   { --x:21%; --y:78%; --turn:11deg; --twist:-8deg; --dx:47px; --dy:33px; --cycle:20s; --phase:-5s; --size:265px; --ink:.75; --tone:brightness(.82) sepia(.95) saturate(3.4) hue-rotate(166deg); }
 .pl-hero-pink   { --x:79%; --y:78%; --turn:-13deg; --twist:7deg; --dx:-61px; --dy:31px; --cycle:21s; --phase:-15s; --size:248px; --ink:.64; --tone:saturate(.85); }
+/* 新增绿云吉祥物:居中偏上,配绿色柔光呼吸(见 pl-cloud-glow) */
 .pl-hero-cloud  { --x:50%; --y:15%; --turn:-8deg; --twist:9deg; --dx:22px; --dy:26px; --cycle:19s; --phase:-6s; --size:210px; --ink:.85; --tone:brightness(1.05); }
 @media (prefers-reduced-motion: no-preference) {
   .phone-login__sprite { animation: pl-hero-flow var(--cycle) var(--phase) ease-in-out infinite; animation-play-state: paused; }
   .phone-login__field[data-visible] .phone-login__sprite { animation-play-state: running; }
+  /* 额外效果:绿云光晕随呼吸明暗脉动(用 filter 不影响 transform 漂浮轨迹) */
   .pl-hero-cloud { animation: pl-hero-flow var(--cycle) var(--phase) ease-in-out infinite, pl-cloud-glow 3.6s ease-in-out infinite; animation-play-state: paused; }
   .phone-login__field[data-visible] .pl-hero-cloud { animation-play-state: running; }
 }
@@ -108,9 +111,10 @@
   34% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--twist)) scale(1.045); }
   67% { transform: translate(calc(-50% - var(--dx) * .32), calc(-50% - var(--dy) * .36)) rotate(var(--turn)) scale(.97); }
 }
+/* 绿云专属:绿色柔光呼吸,与漂浮动画叠加运行 */
 @keyframes pl-cloud-glow {
   0%, 100% { filter: brightness(.9) drop-shadow(0 0 6px rgba(147, 241, 117, .25)); }
-  50% { filter: brightness(1.12) drop-shadow(0 0 20px rgba(147, 241, 117, .5)); }
+  50% { filter: brightness(1.12) drop-shadow(0 0 20px rgba(147, 241, 117, .65)); }
 }
 
 /* ---- 标题区:Pass logo + 3D 星星 + 后缀文字 / 轮播第二行 ---- */
@@ -136,6 +140,7 @@
   line-height: 1.14;
   letter-spacing: -.015em;
 }
+/* 验证码步骤:标题下间距收窄,让"请输入验证码"上下间距相等(视觉居中) */
 .phone-login__inner:has(.pl-code-fields) .phone-login__heading { margin-bottom: 20px; }
 .phone-login__heading-first {
   display: flex;
@@ -192,17 +197,18 @@
   display: flex;
   align-items: center;
   height: 54px;
-  padding: 0 20px;
+  padding: 0 16px;
   border: 1px solid transparent;
-  border-radius: 27px;
-  background: var(--pl-field);
+  border-radius: 20px;
+  background: #252629;
   text-align: left;
 }
-.pl-field:hover { border-color: #d5d8dc; }
-.pl-field:focus-within { border-color: #b8bcc2; box-shadow: 0 0 0 3px rgba(8, 102, 255, .08); }
-.pl-field:has(input[aria-invalid="true"]) { border-color: #e04141; }
+.pl-field:hover { border-color: #666; }
+.pl-field:focus-within { border-color: #8e8f8b; box-shadow: none; }
+.pl-field:has(input[aria-invalid="true"]) { border-color: #f28f92; }
 .pl-field input {
   font-family: var(--pl-font);
+  /* Segoe UI 排在字体栈前,数字仍是等宽无衬线,不会退成宋体数字 */
   width: 100%;
   min-width: 0;
   height: 100%;
@@ -233,17 +239,16 @@
   gap: 12px;
   margin: 8px 0 16px;
 }
-.pl-code-field { height: 58px; padding: 0; border-radius: 12px; background: #fff; border-color: #d5d8dc; }
-.pl-code-field:focus-within { border-color: var(--pl-blue); box-shadow: 0 0 0 3px rgba(8, 102, 255, .12); }
+.pl-code-field { height: 58px; padding: 0; border-radius: 12px; }
+.pl-code-field:focus-within { border-color: #8b8d92; box-shadow: none; }
 .pl-code-field input {
   text-align: center;
   font-size: 24px;
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0;
-  color: var(--pl-ink);
 }
-.pl-code-fields[data-invalid] .pl-code-field { border-color: #e04141; box-shadow: none; }
+.pl-code-fields[data-invalid] .pl-code-field { border-color: #f28f92; box-shadow: none; }
 @media (prefers-reduced-motion: no-preference) {
   .pl-code-fields[data-invalid] { animation: pl-code-shake .28s ease-out; }
 }
@@ -265,29 +270,30 @@
   font-weight: 600;
   line-height: 22px;
   cursor: pointer;
-  transition: background-color .16s, transform .12s;
 }
 .pl-primary:hover:not(:disabled) { background: var(--pl-blue-hover); }
 .pl-primary:active:not(:disabled) { transform: scale(.986); }
-.pl-primary:disabled { opacity: .6; cursor: default; }
+.pl-primary:disabled { opacity: .55; cursor: default; }
 .pl-hint { margin: 8px 0 16px; color: var(--pl-ink-2); font-size: 13px; line-height: 1.55; text-align: center; }
+.pl-name-hint { margin: -8px 0 20px; }
+.pl-name-skip { margin: 12px 0 0; text-align: center; }
 .pl-legal { margin: 12px 0 0; color: var(--pl-ink-2); font-size: 13px; line-height: 1.65; text-align: center; }
-.pl-legal-link { color: var(--pl-blue); }
+.pl-legal-link { color: #95c0ff; }
 .pl-legal-link:hover { text-decoration: underline; }
 .pl-legal-link--placeholder { cursor: default; }
 .pl-legal-link--placeholder:hover { text-decoration: none; }
-.pl-details { padding: 0; border: 0; background: transparent; color: var(--pl-blue); font: inherit; cursor: pointer; text-decoration: none; }
+.pl-details { padding: 0; border: 0; background: transparent; color: #95c0ff; font: inherit; cursor: pointer; text-decoration: none; }
 .pl-details:hover { text-decoration: underline; }
 .pl-details--placeholder { cursor: default; }
 .pl-details--placeholder:hover { text-decoration: none; }
-.phone-login button:focus-visible { outline: 2px solid var(--pl-blue); outline-offset: 3px; }
+.phone-login button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .pl-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
-.pl-text { min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--pl-blue); font: inherit; font-size: 13px; cursor: pointer; }
-.pl-text:hover:enabled { text-decoration: underline; text-underline-offset: 3px; }
+.pl-text { min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--pl-ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.pl-text:hover:enabled { color: var(--pl-ink); text-decoration: underline; text-underline-offset: 3px; }
 .pl-text:disabled { color: var(--pl-ink-3); cursor: default; }
-.pl-error { margin: 8px 0 0; color: #d13438; font-size: 13px; text-align: center; }
+.pl-error { margin: 8px 0 0; color: #ffacaa; font-size: 13px; text-align: center; }
 .pl-error:empty { margin: 0; }
-.pl-note { margin: 8px 0 0; color: var(--pl-ink-2); font-size: 12px; }
+.pl-note { margin: 8px 0 0; color: var(--pl-ink-3); font-size: 12px; }
 .pl-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -300,3 +306,20 @@
   .phone-login__content { inset-block-start: 58px; }
   .phone-login__heading { font-size: clamp(30px, 7.5vw, 49px); margin-bottom: 20px; }
 }
+
+/* ---- 填名字引导页:隐藏登录标题和背景点阵,只留窗口按钮,中间重新布局 ---- */
+.phone-login__card:has(.phone-login__content[data-step="name"]) .phone-login__field { display: none; }
+.phone-login__content[data-step="name"] { inset: 0; padding-inline: 24px; }
+.phone-login__content[data-step="name"] .phone-login__heading { display: none; }
+.phone-login__content[data-step="name"] .phone-login__inner { width: min(440px, 100%); }
+.pl-onboard {
+  width: min(440px, 100%);
+  margin-inline: auto;
+  text-align: center;
+  animation: pl-enter .45s cubic-bezier(.2, .65, .25, 1) both;
+}
+.pl-onboard-form { width: 100%; }
+.pl-onboard-field { height: 56px; background: #252629; }
+.pl-onboard-skip { display: block; margin: 16px auto 0; }
+/* 无标题时,引导内容整体居中偏上一点更自然 */
+.pl-onboard-form { padding-top: 8px; }

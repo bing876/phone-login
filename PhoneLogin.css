@@ -175,7 +175,14 @@
   height: 1.49em;
   translate: -50% -50%;
 }
-/* 星星不做自动漂浮动画,只保留引擎的鼠标跟随(gaze) */
+@media (prefers-reduced-motion: no-preference) {
+  .phone-login__avatar:not([data-following]) .phone-login__star-renderer { animation: pl-star-idle 4.8s ease-in-out infinite; }
+}
+@keyframes pl-star-idle {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  26% { transform: translateY(-3px) rotate(-5deg); }
+  72% { transform: translateY(1px) rotate(4deg); }
+}
 .phone-login__heading-second { display: block; }
 .phone-login__heading-slide {
   display: flex;
@@ -197,15 +204,15 @@
   display: flex;
   align-items: center;
   height: 54px;
-  padding: 0 20px;
-  border: 1.5px solid #a9cbff;
-  border-radius: 27px;
-  background: #ffffff;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: #252629;
   text-align: left;
 }
-.pl-field:hover { border-color: #6aa5ff; }
-.pl-field:focus-within { border-color: #2361bd; box-shadow: 0 0 0 3px rgba(35, 97, 189, .2); }
-.pl-field:has(input[aria-invalid="true"]) { border-color: #e04141; }
+.pl-field:hover { border-color: #666; }
+.pl-field:focus-within { border-color: #8e8f8b; box-shadow: none; }
+.pl-field:has(input[aria-invalid="true"]) { border-color: #f28f92; }
 .pl-field input {
   font-family: var(--pl-font);
   /* Segoe UI 排在字体栈前,数字仍是等宽无衬线,不会退成宋体数字 */
@@ -216,7 +223,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  color: #1a1a1a;
+  color: var(--pl-ink);
   font-size: 16px;
   font-weight: 400;
   line-height: 1.4;
@@ -227,7 +234,7 @@
   text-rendering: optimizeLegibility;
 }
 .pl-field input::placeholder {
-  color: #8a8d91;
+  color: var(--pl-ink-3);
   font-size: 16px;
   letter-spacing: .02em;
 }
@@ -239,15 +246,14 @@
   gap: 12px;
   margin: 8px 0 16px;
 }
-.pl-code-field { height: 58px; padding: 0; border-radius: 12px; background: #ffffff; border-color: #a9cbff; }
-.pl-code-field:focus-within { border-color: #2361bd; box-shadow: 0 0 0 3px rgba(35, 97, 189, .2); }
+.pl-code-field { height: 58px; padding: 0; border-radius: 12px; }
+.pl-code-field:focus-within { border-color: #8b8d92; box-shadow: none; }
 .pl-code-field input {
   text-align: center;
   font-size: 24px;
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0;
-  color: #1a1a1a;
 }
 .pl-code-fields[data-invalid] .pl-code-field { border-color: #f28f92; box-shadow: none; }
 @media (prefers-reduced-motion: no-preference) {

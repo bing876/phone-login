@@ -41,10 +41,6 @@ export interface PhoneLoginProps {
   brandMark?: ReactNode;
   /** 品牌图后的文字,默认 "，新成员" */
   headingSuffix?: string;
-  /** 底部《用户协议》链接目标;不传则显示为不可点的占位文字 */
-  termsHref?: string;
-  /** 底部《隐私政策》链接目标;不传则显示为不可点的占位文字 */
-  privacyHref?: string;
   /** 窗口控制:任一回调提供时,渲染右上角最小化/最大化/关闭按钮（桌面端接 Electron IPC） */
   onMinimize?: () => void;
   onMaximize?: () => void;
@@ -84,8 +80,6 @@ export function PhoneLogin({
   slides = DEFAULT_SLIDES,
   brandMark = <img className="pl-wordmark" alt="Pass" draggable={false} src={wordmarkUrl} />,
   headingSuffix = "，新成员",
-  termsHref,
-  privacyHref,
   onMinimize,
   onMaximize,
   onClose,
@@ -349,13 +343,6 @@ export function PhoneLogin({
                   <button className="pl-primary" type="submit" disabled={busy}>
                     {busy ? "发送中…" : "登录或创建账号"}
                   </button>
-                  <p className="pl-legal">
-                    注册登录即代表已阅读并同意我们的
-                    {termsHref ? <a className="pl-legal-link" href={termsHref} target="_blank" rel="noreferrer">用户协议</a> : <span className="pl-legal-link pl-legal-link--placeholder">用户协议</span>}
-                    {" "}与{" "}
-                    {privacyHref ? <a className="pl-legal-link" href={privacyHref} target="_blank" rel="noreferrer">隐私政策</a> : <span className="pl-legal-link pl-legal-link--placeholder">隐私政策</span>}
-                    ；未注册的手机号将自动注册
-                  </p>
                 </form>
               </section>
             )}

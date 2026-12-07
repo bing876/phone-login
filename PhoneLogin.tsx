@@ -343,6 +343,13 @@ export function PhoneLogin({
                   <button className="pl-primary" type="submit" disabled={busy}>
                     {busy ? "发送中…" : "登录或创建账号"}
                   </button>
+                  <p className="pl-legal">
+                    注册登录即代表已阅读并同意我们的
+                    <span className="pl-legal-link pl-legal-link--placeholder">用户协议</span>
+                    {" "}与{" "}
+                    <span className="pl-legal-link pl-legal-link--placeholder">隐私政策</span>
+                    ；未注册的手机号将自动注册
+                  </p>
                 </form>
               </section>
             )}

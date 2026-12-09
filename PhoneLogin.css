@@ -156,32 +156,15 @@
   flex: none;
   object-fit: contain;
 }
-.phone-login__avatar {
-  position: relative;
+.pl-ghost-3d {
   display: block;
-  width: 1.22em;
-  height: 1.073em;
-  margin-inline: .16em .18em;
+  width: 1.5em;
+  height: 1.5em;
+  margin-inline: .12em .14em;
   flex: none;
+  object-fit: contain;
   user-select: none;
   pointer-events: none;
-}
-.phone-login__star-renderer {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: block;
-  width: 1.49em;
-  height: 1.49em;
-  translate: -50% -50%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .phone-login__avatar:not([data-following]) .phone-login__star-renderer { animation: pl-star-idle 4.8s ease-in-out infinite; }
-}
-@keyframes pl-star-idle {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  26% { transform: translateY(-3px) rotate(-5deg); }
-  72% { transform: translateY(1px) rotate(4deg); }
 }
 .phone-login__heading-second { display: block; }
 .phone-login__heading-slide {

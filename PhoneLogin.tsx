@@ -8,7 +8,7 @@
  *   pass-wordmark.png  — "Pass" 品牌 logo
  *   mascot-star/ghost/cat/cloud.png、hero-blue.png — 背景漂浮装饰(每种吉祥物各 1 个)
  *   slide-trip/todos/report.png — 标题轮播小图标
- *   pass-star.mjs      — 标题 3D 星星渲染引擎（从设计稿原样提取,export mountAvatar）
+ *   mascot-ghost-3d.png — 标题 3D 紫色幽灵头像（同款建模效果）
  *
  * 依赖：react。样式见 PhoneLogin.css。
  */
@@ -23,6 +23,7 @@ import heroBlueUrl from "./assets/hero-blue.png";
 import slideTripUrl from "./assets/slide-trip.png";
 import slideTodosUrl from "./assets/slide-todos.png";
 import slideReportUrl from "./assets/slide-report.png";
+import ghost3dUrl from "./assets/mascot-ghost-3d.png";
 
 export interface PhoneLoginProps {
   /** 发送验证码：返回 ok 或错误信息。手机号为 11 位（已去掉 +86/空格/横线）。 */
@@ -96,12 +97,9 @@ export function PhoneLogin({
   const phoneRef = useRef<HTMLInputElement>(null);
   const codeRefs = useRef<(HTMLInputElement | null)[]>([]);
   const codeBoxRef = useRef<HTMLDivElement>(null);
-  const avatarRef = useRef<HTMLSpanElement>(null);
-  const starRef = useRef<HTMLSpanElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const resendAt = useRef(0);
   const autoSubmitted = useRef(false);
-  const starInstance = useRef<{ followPointer(enabled: boolean): void; destroy(): void } | null>(null);
 
   // 国内主流:6 位验证码填满自动提交,无需点按钮。用 ref 防重复触发。
   useEffect(() => {
@@ -140,44 +138,6 @@ export function PhoneLogin({
     const observer = new IntersectionObserver(([entry]) => field.toggleAttribute("data-visible", entry.isIntersecting), { threshold: .02 });
     observer.observe(field);
     return () => observer.disconnect();
-  }, []);
-
-  // 3D 星星:动态加载引擎并挂载;鼠标移动时跟随(与设计稿行为一致)
-  useEffect(() => {
-    let cancelled = false;
-    const host = starRef.current;
-    const frame = avatarRef.current;
-    if (!host || !frame) return;
-    void import("./assets/pass-star.mjs").then(({ mountAvatar }) => {
-      if (cancelled) return;
-      starInstance.current = mountAvatar(host, {
-        body: "star", color: "#FFFFFF", eyeColor: "#121212",
-        size: 93, state: "idle", followPointer: false,
-      });
-    });
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    function setFollowing(inside: boolean) {
-      const following = inside && !reduce.matches;
-      if (following) frame!.setAttribute("data-following", "");
-      else frame!.removeAttribute("data-following");
-      starInstance.current?.followPointer(following);
-    }
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType === "touch" || !event.isTrusted) return;
-      setFollowing(true);
-    };
-    const onLeave = () => setFollowing(false);
-    window.addEventListener("pointermove", onMove, { passive: true });
-    document.documentElement.addEventListener("pointerleave", onLeave);
-    window.addEventListener("blur", onLeave);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("pointermove", onMove);
-      document.documentElement.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("blur", onLeave);
-      starInstance.current?.destroy();
-      starInstance.current = null;
-    };
   }, []);
 
   function focusCode(index: number) {
@@ -311,9 +271,7 @@ export function PhoneLogin({
             <h1 className="phone-login__heading">
               <span className="phone-login__heading-first">
                 {brandMark}
-                <span className="phone-login__avatar" aria-hidden="true" ref={avatarRef}>
-                  <span className="phone-login__star-renderer" ref={starRef} />
-                </span>
+                <img className="pl-ghost-3d" src={ghost3dUrl} alt="" aria-hidden="true" draggable={false} />
                 <span>{headingSuffix}</span>
               </span>
               <span className="phone-login__heading-second" aria-live="off">
